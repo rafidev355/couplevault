@@ -1,0 +1,3218 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Our Museum, Ever Tide, Kitty Letter &amp; Infinite Love — 3D Worlds Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background-color: #16120e;
+        font-family: 'Inter', sans-serif;
+        touch-action: none;
+        user-select: none;
+      }
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+      }
+      .font-serif-museum {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+      }
+      .glass-panel {
+        background: rgba(24, 20, 17, 0.72);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(212, 175, 55, 0.28);
+      }
+      .glass-light {
+        background: rgba(250, 246, 239, 0.85);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(180, 142, 62, 0.3);
+      }
+      .world-card-active {
+        border-color: rgba(251, 191, 36, 0.75) !important;
+        background: rgba(245, 158, 11, 0.14) !important;
+      }
+      .custom-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .custom-scroll::-webkit-scrollbar-thumb {
+        background: rgba(212, 175, 55, 0.35);
+        border-radius: 9999px;
+      }
+      @keyframes pulseGold {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+        50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+      }
+      .btn-gold-pulse {
+        animation: pulseGold 2.4s infinite;
+      }
+      /* 2D Moving Galaxy & Planet Scale Stage for List #4 */
+      #infinite-love-stage {
+        background: radial-gradient(circle at 50% 45%, #2b1438 0%, #130b24 58%, #070510 100%);
+      }
+      .galaxy-drift {
+        animation: galaxyDriftSlow 36s linear infinite;
+      }
+      @keyframes galaxyDriftSlow {
+        0% { transform: rotate(0deg) scale(1.06); }
+        50% { transform: rotate(180deg) scale(1.12); }
+        100% { transform: rotate(360deg) scale(1.06); }
+      }
+      @keyframes planetBob {
+        0%, 100% { transform: translateY(0px) scale(1); }
+        50% { transform: translateY(-8px) scale(1.02); }
+      }
+      .planet-bob {
+        animation: planetBob 4.6s ease-in-out infinite;
+      }
+      .cosmic-range {
+        -webkit-appearance: none;
+        appearance: none;
+        height: 6px;
+        border-radius: 9999px;
+        background: rgba(255, 255, 255, 0.18);
+        outline: none;
+      }
+      .cosmic-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 9999px;
+        background: #fb7185;
+        border: 2px solid #fff1f2;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+<body class="text-stone-100">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container"></div>
+
+  <!-- List #4: 2D Animated Galaxy & Moving Planet Zoom Stage (Not 3D) -->
+  <div id="infinite-love-stage" class="fixed inset-0 z-10 hidden flex-col items-center justify-between pt-20 pb-24 px-4 overflow-hidden pointer-events-none">
+    <!-- Animated Galaxy & Starfield Canvas -->
+    <canvas id="galaxy-2d-canvas" class="absolute inset-0 w-full h-full opacity-95"></canvas>
+
+    <!-- Soft Nebula Glow Overlay -->
+    <div class="galaxy-drift absolute -inset-24 rounded-full pointer-events-none opacity-35"
+         style="background: conic-gradient(from 45deg, rgba(244,114,182,0.22), rgba(129,140,248,0.18), rgba(251,191,36,0.16), rgba(244,114,182,0.22)); filter: blur(46px);"></div>
+
+    <!-- Top Scale Indicator -->
+    <div class="relative z-10 pointer-events-auto glass-panel rounded-2xl px-4 py-2 border border-rose-400/30 flex flex-wrap items-center justify-center gap-2 text-xs">
+      <span class="text-rose-300 font-semibold uppercase tracking-widest text-[10px]">Skala Kosmik</span>
+      <span id="il-scale-badge" class="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-100 font-semibold">1 / 6 • Bumi</span>
+      <span class="text-stone-400 hidden sm:inline">• Gulir mouse/layar atau geser skala</span>
+    </div>
+
+    <!-- Center Moving Planet Illustration + Cosmic Scale Narrative -->
+    <div class="relative z-10 pointer-events-auto max-w-xl w-full flex flex-col items-center text-center my-auto">
+      <div class="planet-bob w-36 h-36 sm:w-44 sm:h-44 rounded-full flex items-center justify-center mb-4 relative">
+        <canvas id="planet-2d-canvas" width="240" height="240" class="w-full h-full rounded-full shadow-[0_0_55px_rgba(244,114,182,0.35)]"></canvas>
+      </div>
+
+      <div class="glass-panel rounded-3xl p-5 sm:p-6 border border-rose-300/25 shadow-2xl w-full space-y-2.5">
+        <p id="il-stage-couple" class="text-[11px] uppercase tracking-[0.22em] text-rose-300 font-semibold">Kamu &amp; Aku</p>
+        <h3 id="il-stage-title" class="font-serif-museum text-2xl sm:text-3xl text-amber-50 font-semibold">Bumi</h3>
+        <p id="il-stage-quote" class="text-xs sm:text-sm text-stone-200 leading-relaxed min-h-[3.2rem]"></p>
+
+        <!-- Cosmic Zoom Scrubber (Scroll / Drag Scale) -->
+        <div class="pt-2 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-stone-300">
+            <span>Bumi</span>
+            <span>Saturnus</span>
+            <span>Matahari</span>
+            <span>Bima Sakti</span>
+            <span>Alam Semesta</span>
+            <span class="text-rose-300 font-semibold">Suratmu</span>
+          </div>
+          <input id="il-zoom-slider" type="range" min="0" max="5" step="1" value="0" class="w-full cosmic-range" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Spacer for Floating Controls -->
+    <div class="h-2"></div>
+  </div>
+
+  <!-- Worlds Menu Drawer / Overlay (List 1: Our Museum | List 2: Ever Tide | List 3: Kitty Letter | List 4: Infinite Love) -->
+  <div id="worlds-menu-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl border border-amber-400/35 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <span class="text-[10px] uppercase tracking-[0.22em] text-amber-300 font-semibold">Koleksi Dunia Interaktif</span>
+          <h3 class="font-serif-museum text-2xl sm:text-3xl font-semibold text-amber-50 mt-0.5">Menu Dunia 3D</h3>
+        </div>
+        <button id="btn-close-worlds-menu" title="Tutup Menu 3D" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 hover:text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Worlds List -->
+      <div class="p-4 sm:p-6 overflow-y-auto custom-scroll space-y-4">
+        <!-- List #01: Our Museum -->
+        <div id="card-world-museum" class="rounded-2xl p-4 sm:p-5 bg-white/5 border border-white/15 transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-block text-[10px] uppercase tracking-widest text-amber-300 bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-400/30 mb-1.5">
+                #01 • Our Museum • Galeri Kenangan 3D
+              </span>
+              <h4 class="font-serif-museum text-2xl font-semibold text-amber-50">Our Museum</h4>
+              <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+                Ruang pameran seni 3D klasik dengan karpet merah, bingkai emas, kisah tiap lukisan, dan fitur Auto Tour.
+              </p>
+            </div>
+            <button id="btn-select-museum" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:brightness-110 text-stone-950 font-semibold text-xs shrink-0 transition active:scale-95 cursor-pointer">
+              Masuk Our Museum
+            </button>
+          </div>
+        </div>
+
+        <!-- List #02: Ever Tide -->
+        <div id="card-world-evertide" class="rounded-2xl p-4 sm:p-5 bg-white/5 border border-white/15 transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block text-[10px] uppercase tracking-widest text-amber-300 bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-400/30 mb-1.5">
+                #02 • Ever Tide • Pulau Senja 3D
+              </span>
+              <h4 class="font-serif-museum text-2xl font-semibold text-amber-50">Ever Tide</h4>
+              <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+                Pulau senja interaktif dengan nama di pasir, dermaga surat cinta, pesawat penarik spanduk, dan pertanyaan spesial.
+              </p>
+            </div>
+            <button id="btn-select-evertide" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-stone-950 font-semibold text-xs shrink-0 transition active:scale-95 cursor-pointer">
+              Masuk Ever Tide
+            </button>
+          </div>
+
+          <!-- Ever Tide Customizer Fields -->
+          <div class="pt-3.5 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold">Personalisasi Ever Tide</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Nama Pasangan (di Pasir &amp; Surat)</label>
+                <input id="et-their-name" type="text" value="Sayang" maxlength="24" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Nama Kamu (Pengirim)</label>
+                <input id="et-your-name" type="text" value="Aku" maxlength="24" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Teks Spanduk Pesawat di Langit</label>
+              <input id="et-banner-text" type="text" value="Will you walk every tide with me? ~ Forever" maxlength="75" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Isi Surat di Dermaga</label>
+              <textarea id="et-letter-body" rows="2" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-stone-200 focus:outline-none focus:border-amber-400 resize-none">Di pulau senja yang tak pernah benar-benar tenggelam ini, setiap ombak membawa namamu dan setiap langkah menuntunku pada satu pertanyaan di langit.</textarea>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Pertanyaan Utama</label>
+                <input id="et-question" type="text" value="Maukah kamu selalu bersamaku?" maxlength="65" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Kalimat Setelah Menjawab Ya</label>
+                <input id="et-after-yes" type="text" value="Selamanya di tepi senja yang sama." maxlength="70" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1">
+              <label class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-amber-500/20 border border-amber-400/25 text-[11px] text-amber-200 cursor-pointer transition">
+                Unggah Lagu (MP3/M4A)
+                <input id="et-song-input" type="file" accept="audio/*" class="hidden" />
+              </label>
+              <button id="btn-trigger-plane" type="button" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-[11px] text-amber-200 transition cursor-pointer">
+                Terbangkan Pesawat
+              </button>
+              <span id="et-song-name" class="text-[11px] text-stone-400 truncate max-w-[38%]">Musik bawaan aktif</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- List #3: Kitty Letter (Cute Kitty 3D World + Interactive Letter & Note) -->
+        <div id="card-world-kittyletter" class="rounded-2xl p-4 sm:p-5 bg-white/5 border border-white/15 transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block text-[10px] uppercase tracking-widest text-pink-300 bg-pink-500/20 px-2.5 py-0.5 rounded-full border border-pink-400/30 mb-1.5">
+                #03 • Kitty Letter • Surat Kucing 3D
+              </span>
+              <h4 class="font-serif-museum text-2xl font-semibold text-amber-50">Kitty Letter</h4>
+              <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+                Dunia 3D bernuansa hangat &amp; menggemaskan dengan karakter kucing, pita, hati melayang, dan amplop surat cinta interaktif.
+              </p>
+            </div>
+            <button id="btn-select-kittyletter" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-400 to-rose-500 hover:brightness-110 text-stone-950 font-semibold text-xs shrink-0 transition active:scale-95 cursor-pointer">
+              Masuk Kitty Letter
+            </button>
+          </div>
+
+          <!-- Kitty Letter Customizer Fields -->
+          <div class="pt-3.5 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider text-pink-300 font-semibold">Personalisasi Kitty Letter</span>
+              <button id="btn-open-kl-from-menu" type="button" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-pink-500/25 border border-pink-400/30 text-[11px] text-pink-200 transition cursor-pointer">
+                Preview Surat Kitty
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Penerima Surat (Untuk Siapa)</label>
+                <input id="kl-to-name" type="text" value="Sayangku" maxlength="24" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-pink-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Pengirim (Dari Siapa)</label>
+                <input id="kl-from-name" type="text" value="Si Kucing Manja" maxlength="24" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-pink-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Judul / Salam di Amplop</label>
+              <input id="kl-subject" type="text" value="Meow! Ada Surat Khusus Untukmu" maxlength="60" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-pink-400" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Isi Surat Kitty Letter</label>
+              <textarea id="kl-letter-body" rows="2" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-stone-200 focus:outline-none focus:border-pink-400 resize-none">Kalau aku jadi kucing, aku bakal selalu nyamperin kamu setiap hari, minta elus kepala, dan nemenin kamu pas lagi capek. Terima kasih sudah jadi orang favoritku!</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Pesan Manis Setelah Membuka Surat</label>
+              <input id="kl-sweet-note" type="text" value="Peluk hangat &amp; meow sayang buat kamu hari ini!" maxlength="75" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-pink-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- List #4: Infinite Love (2D Galaxy & Moving Planet Zoom Scales + Final Love Letter) -->
+        <div id="card-world-infinitelove" class="rounded-2xl p-4 sm:p-5 bg-white/5 border border-white/15 transition">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-block text-[10px] uppercase tracking-widest text-rose-300 bg-rose-500/20 px-2.5 py-0.5 rounded-full border border-rose-400/30 mb-1.5">
+                #04 • Infinite Love • Galaksi &amp; Skala Planet 2D
+              </span>
+              <h4 class="font-serif-museum text-2xl font-semibold text-amber-50">Infinite Love</h4>
+              <p class="text-xs text-stone-300 mt-1 leading-relaxed">
+                Animasi galaksi 2D dan gambar planet yang bergerak dari Bumi, Saturnus, Matahari, Galaksi Bima Sakti, alam semesta teramati—hingga berakhir pada surat cintamu.
+              </p>
+            </div>
+            <button id="btn-select-infinitelove" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-400 to-amber-400 hover:brightness-110 text-stone-950 font-semibold text-xs shrink-0 transition active:scale-95 cursor-pointer">
+              Masuk Infinite Love
+            </button>
+          </div>
+
+          <!-- Infinite Love Customizer Fields -->
+          <div class="pt-3.5 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] uppercase tracking-wider text-rose-300 font-semibold">Personalisasi Surat Akhir Infinite Love</span>
+              <button id="btn-open-il-from-menu" type="button" class="px-3 py-1 rounded-lg bg-white/10 hover:bg-rose-500/25 border border-rose-400/30 text-[11px] text-rose-200 transition cursor-pointer">
+                Buka Surat Cintamu
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Nama Pertama</label>
+                <input id="il-name-one" type="text" value="Kamu" maxlength="22" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-rose-400" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-stone-300 mb-1">Nama Kedua</label>
+                <input id="il-name-two" type="text" value="Aku" maxlength="22" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-rose-400" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Judul Surat Cinta di Skala Terakhir</label>
+              <input id="il-title" type="text" value="Skala Itu Berakhir pada Suratmu" maxlength="65" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-rose-400" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Isi Surat Cintamu</label>
+              <textarea id="il-message" rows="2" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-stone-200 focus:outline-none focus:border-rose-400 resize-none">Setiap skala memiliki batas. Bumi, Saturnus, Matahari, Galaksi Bima Sakti, hingga seluruh alam semesta yang dapat diamati punya batasnya sendiri. Yang terakhir, cintaku padamu, tidak—dan skala itu berakhir pada surat ini untukmu.</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] text-stone-300 mb-1">Balasan Saat Menekan "Selamanya ∞"</label>
+              <input id="il-vow-reply" type="text" value="∞ Di luar batas alam semesta, namamu tetap menjadi tujuan akhirnya." maxlength="85" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-rose-400" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="p-4 sm:p-5 border-t border-white/10 flex flex-wrap items-center justify-end gap-2 bg-black/30">
+        <button id="btn-apply-infinitelove" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-400 to-amber-400 text-stone-950 text-xs font-semibold shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer">
+          Simpan &amp; Buka Infinite Love
+        </button>
+        <button id="btn-apply-kittyletter" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-400 to-rose-500 text-stone-950 text-xs font-semibold shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer">
+          Simpan &amp; Buka Kitty Letter
+        </button>
+        <button id="btn-apply-evertide" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 text-xs font-semibold shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer">
+          Simpan &amp; Buka Ever Tide
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Infinite Love Promise Modal -->
+  <div id="infinitelove-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-rose-400/40 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] uppercase tracking-[0.22em] text-rose-300 font-semibold">Infinite Love • ∞ Selamanya</span>
+        <button id="btn-close-il-modal" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-rose-500/10 border border-rose-300/20 p-4 space-y-2.5">
+        <p id="il-modal-couple" class="text-xs font-semibold text-rose-200 tracking-wider uppercase">Kamu ∞ Aku</p>
+        <h4 id="il-modal-title" class="font-serif-museum text-2xl text-amber-50">Cinta yang Tak Pernah Berujung</h4>
+        <p id="il-modal-body" class="text-xs sm:text-sm text-stone-200 leading-relaxed whitespace-pre-line"></p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-il-forever" class="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-400 to-amber-400 text-stone-950 font-semibold text-xs transition active:scale-95 cursor-pointer">
+          Selamanya ∞
+        </button>
+        <button id="btn-il-close-done" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 text-xs font-medium transition cursor-pointer">
+          Tutup
+        </button>
+      </div>
+      <p id="il-vow-response" class="hidden text-center text-xs text-rose-200 font-medium pt-1"></p>
+    </div>
+  </div>
+
+  <!-- Kitty Letter Interactive Envelope Modal -->
+  <div id="kittyletter-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-pink-400/40 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] uppercase tracking-[0.2em] text-pink-300 font-semibold">Kitty Letter • Amplop Cinta</span>
+        <button id="btn-close-kl-modal" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-pink-500/10 border border-pink-300/20 p-4 space-y-2.5">
+        <p id="kl-modal-subject" class="text-xs font-semibold text-pink-200 tracking-wide">Meow! Ada Surat Khusus Untukmu</p>
+        <p id="kl-modal-greeting" class="font-serif-museum text-2xl text-amber-50">Untuk Sayangku,</p>
+        <p id="kl-modal-body" class="text-xs sm:text-sm text-stone-200 leading-relaxed whitespace-pre-line"></p>
+        <p id="kl-modal-sign" class="font-serif-museum italic text-lg text-pink-300 text-right">— Si Kucing Manja</p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button id="btn-kl-purr" class="px-4 py-2 rounded-xl bg-pink-500 hover:bg-pink-400 text-stone-950 font-semibold text-xs transition active:scale-95 cursor-pointer">
+          Kirim Peluk &amp; Hati
+        </button>
+        <button id="btn-kl-close-done" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 text-xs font-medium transition cursor-pointer">
+          Simpan ke Hati
+        </button>
+      </div>
+      <p id="kl-sweet-response" class="hidden text-center text-xs text-pink-300 font-medium pt-1"></p>
+    </div>
+  </div>
+
+  <!-- Ever Tide Sealed Letter & Question Modal -->
+  <div id="evertide-letter-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-amber-400/35 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] uppercase tracking-[0.2em] text-amber-300">Surat di Dermaga</span>
+        <button id="btn-close-et-letter" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="et-modal-greeting" class="font-serif-museum text-2xl text-amber-100">Untuk Sayang,</p>
+      <p id="et-modal-body" class="text-xs sm:text-sm text-stone-200 leading-relaxed whitespace-pre-line"></p>
+      <p id="et-modal-sign" class="font-serif-museum italic text-lg text-amber-300 text-right">— Aku</p>
+
+      <div class="pt-3 border-t border-white/10 space-y-3">
+        <p id="et-modal-question" class="text-sm font-semibold text-center text-amber-50"></p>
+        <div id="et-answer-buttons" class="flex items-center justify-center gap-3">
+          <button id="btn-et-yes" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-semibold text-xs transition active:scale-95 cursor-pointer">
+            Ya, Mau!
+          </button>
+          <button id="btn-et-no" class="px-5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 font-medium text-xs transition active:scale-95 cursor-pointer">
+            Nanti Dulu
+          </button>
+        </div>
+        <p id="et-answer-response" class="hidden text-center text-xs text-emerald-300 font-medium pt-1"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Welcome Intro Overlay -->
+  <div id="welcome-overlay" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md transition-opacity duration-700">
+    <div class="max-w-md w-full rounded-3xl glass-panel p-7 sm:p-9 text-center shadow-2xl border border-amber-500/30">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-400/30 mb-4">
+        <svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L2 9l10 6 10-6-10-6zM2 17l10 6 10-6M2 13l10 6 10-6" />
+        </svg>
+      </div>
+      <p class="text-xs uppercase tracking-[0.28em] text-amber-300/90 mb-2">Virtual Memory Exhibition</p>
+      <h1 id="welcome-title" class="font-serif-museum text-4xl sm:text-5xl font-semibold text-amber-50 tracking-wide mb-3">
+        Our Museum
+      </h1>
+      <p id="welcome-subtitle" class="text-sm text-stone-300 leading-relaxed mb-7">
+        Sebuah ruang pameran 3D abadi yang menyimpan kisah, tawa, dan setiap langkah berharga yang telah kita lalui bersama.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 text-xs text-stone-300 mb-7 bg-white/5 rounded-2xl p-3 border border-white/10">
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-amber-300 font-semibold">Geser</span>
+          <span class="text-[11px] text-stone-400">Lihat Sekitar</span>
+        </div>
+        <div class="flex flex-col items-center gap-1 border-x border-white/10">
+          <span class="text-amber-300 font-semibold">Ketuk Foto</span>
+          <span class="text-[11px] text-stone-400">Dekati Karya</span>
+        </div>
+        <div class="flex flex-col items-center gap-1">
+          <span class="text-amber-300 font-semibold">Auto Tour</span>
+          <span class="text-[11px] text-stone-400">Tur Otomatis</span>
+        </div>
+      </div>
+
+      <button id="enter-museum-btn" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-600 text-stone-950 font-semibold text-sm tracking-wide shadow-lg hover:brightness-110 active:scale-[0.98] transition btn-gold-pulse cursor-pointer">
+        Masuk ke Galeri 3D
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-3 sm:p-5 flex items-center justify-between pointer-events-none">
+    <!-- Brand / Museum Title Pill -->
+    <div class="pointer-events-auto glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 shadow-lg max-w-[62%] sm:max-w-xs">
+      <div class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0"></div>
+      <div class="truncate">
+        <h2 id="hud-museum-title" class="font-serif-museum text-lg sm:text-xl font-semibold text-amber-50 leading-tight truncate">
+          Our Museum
+        </h2>
+        <p id="hud-museum-curator" class="text-[11px] text-stone-300/80 truncate">
+          Koleksi Kenangan Abadi
+        </p>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="pointer-events-auto flex items-center gap-2">
+      <!-- Worlds Menu Button (List 1: Our Museum | List 2: Ever Tide) -->
+      <button id="btn-worlds-menu" title="Menu Daftar Dunia 3D" class="glass-panel p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl text-amber-300 hover:bg-amber-500/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+        <span class="hidden sm:inline">Menu 3D</span>
+      </button>
+
+      <!-- Sound Toggle -->
+      <button id="btn-audio" title="Musik Latar Galeri" class="glass-panel p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl text-amber-200 hover:bg-amber-500/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+        <svg id="icon-audio-off" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+        </svg>
+        <svg id="icon-audio-on" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+        </svg>
+        <span class="hidden md:inline">Musik</span>
+      </button>
+
+      <!-- Atmosphere / Lighting Toggle -->
+      <button id="btn-theme" title="Ubah Suasana Cahaya Galeri" class="glass-panel p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl text-amber-200 hover:bg-amber-500/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <span id="theme-label" class="hidden md:inline">Hangat</span>
+      </button>
+
+      <!-- Customize Gallery Button -->
+      <button id="btn-customize" title="Kustomisasi Foto & Teks" class="glass-panel p-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl text-amber-200 hover:bg-amber-500/20 active:scale-95 transition flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+        <span class="hidden sm:inline">Edit Galeri</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Box (Replaces alert) -->
+  <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="glass-panel px-4 py-2 rounded-full text-xs text-amber-200 shadow-xl border border-amber-400/40 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+      <span id="toast-text">Notifikasi</span>
+    </div>
+  </div>
+
+  <!-- Focused Artwork Memory Card (Appears when inspecting a frame) -->
+  <div id="artwork-card" class="fixed bottom-24 sm:bottom-24 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-lg pointer-events-none opacity-0 translate-y-6 transition-all duration-500">
+    <div class="pointer-events-auto glass-panel rounded-3xl p-5 sm:p-6 shadow-2xl border border-amber-400/35">
+      <div class="flex items-start justify-between gap-3 mb-2">
+        <div>
+          <span id="art-badge" class="inline-block text-[10px] uppercase tracking-[0.22em] text-amber-300 bg-amber-500/15 px-2.5 py-0.5 rounded-full border border-amber-400/20 mb-1.5">
+            Karya #01 • 2024
+          </span>
+          <h3 id="art-title" class="font-serif-museum text-2xl sm:text-3xl font-semibold text-amber-50 leading-tight">
+            Pertemuan Pertama
+          </h3>
+        </div>
+        <button id="btn-close-artwork" title="Kembali ke Tengah Ruangan" class="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 hover:text-white transition cursor-pointer shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p id="art-story" class="text-xs sm:text-sm text-stone-300 leading-relaxed mb-4">
+        Hari di mana waktu seakan berhenti sejenak dan cerita indah kita mulai ditulis.
+      </p>
+      <div class="flex items-center justify-between pt-3 border-t border-white/10">
+        <button id="btn-prev-art" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-amber-500/20 text-xs font-medium text-amber-200 flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          Sebelumnya
+        </button>
+        <span id="art-counter" class="text-xs text-stone-400 font-medium">1 / 8</span>
+        <button id="btn-next-art" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-xs font-medium text-amber-200 flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+          Berikutnya
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Control Bar & Mobile D-Pad -->
+  <div class="fixed bottom-0 left-0 right-0 z-20 p-3 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 pointer-events-none">
+    <!-- Quick Artwork Selector Pills -->
+    <div id="museum-bottom-controls" class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll shadow-xl">
+      <button id="btn-overview" class="px-3 py-2 rounded-xl text-xs font-medium bg-amber-500 text-stone-950 transition shrink-0 cursor-pointer">
+        Aula Utama
+      </button>
+      <button id="btn-autotour" class="px-3 py-2 rounded-xl text-xs font-medium text-amber-200 hover:bg-amber-500/20 border border-amber-400/25 flex items-center gap-1.5 transition shrink-0 cursor-pointer">
+        <span id="autotour-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+        Auto Tour
+      </button>
+      <div class="h-4 w-[1px] bg-white/15 mx-0.5 shrink-0"></div>
+      <div id="artwork-pills" class="flex items-center gap-1 shrink-0">
+        <!-- Injected dynamically -->
+      </div>
+    </div>
+
+    <!-- Ever Tide Quick Action Pills (Shown when Ever Tide is active) -->
+    <div id="evertide-bottom-controls" class="hidden pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll shadow-xl">
+      <button id="btn-et-open-letter" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-stone-950 transition shrink-0 cursor-pointer">
+        Buka Surat &amp; Pertanyaan
+      </button>
+      <button id="btn-et-call-plane" class="px-3.5 py-2 rounded-xl text-xs font-medium text-amber-200 hover:bg-amber-500/20 border border-amber-400/25 transition shrink-0 cursor-pointer">
+        Pesawat Spanduk
+      </button>
+      <button id="btn-et-sand-view" class="px-3.5 py-2 rounded-xl text-xs font-medium text-amber-200 hover:bg-amber-500/20 border border-amber-400/25 transition shrink-0 cursor-pointer">
+        Nama di Pasir
+      </button>
+    </div>
+
+    <!-- Kitty Letter Quick Action Pills (Shown when Kitty Letter is active) -->
+    <div id="kittyletter-bottom-controls" class="hidden pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll shadow-xl">
+      <button id="btn-kl-open-letter" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-pink-500 text-stone-950 transition shrink-0 cursor-pointer">
+        Buka Surat Kitty
+      </button>
+      <button id="btn-kl-focus-cat" class="px-3.5 py-2 rounded-xl text-xs font-medium text-pink-200 hover:bg-pink-500/20 border border-pink-400/25 transition shrink-0 cursor-pointer">
+        Sapa Kucing
+      </button>
+      <button id="btn-kl-focus-envelope" class="px-3.5 py-2 rounded-xl text-xs font-medium text-pink-200 hover:bg-pink-500/20 border border-pink-400/25 transition shrink-0 cursor-pointer">
+        Lihat Amplop
+      </button>
+    </div>
+
+    <!-- Infinite Love Quick Action Pills (Shown when Infinite Love is active) -->
+    <div id="infinitelove-bottom-controls" class="hidden pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 max-w-full overflow-x-auto custom-scroll shadow-xl">
+      <button id="btn-il-prev-scale" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-200 hover:bg-rose-500/20 border border-rose-400/25 transition shrink-0 cursor-pointer">
+        Perkecil Skala
+      </button>
+      <button id="btn-il-next-scale" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-400 text-stone-950 transition shrink-0 cursor-pointer">
+        Perbesar Skala
+      </button>
+      <button id="btn-il-open-card" class="px-3 py-2 rounded-xl text-xs font-medium text-amber-200 hover:bg-amber-500/20 border border-amber-400/25 transition shrink-0 cursor-pointer">
+        Surat Cintamu
+      </button>
+    </div>
+
+    <!-- Compact Touch / Keyboard Movement Pad -->
+    <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center gap-1 shadow-xl">
+      <button data-move="left" class="move-btn w-9 h-9 rounded-xl bg-white/5 hover:bg-amber-500/25 active:bg-amber-500/40 flex items-center justify-center text-amber-200 transition cursor-pointer" title="Geser Kiri (A)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+      </button>
+      <button data-move="forward" class="move-btn w-9 h-9 rounded-xl bg-white/5 hover:bg-amber-500/25 active:bg-amber-500/40 flex items-center justify-center text-amber-200 transition cursor-pointer" title="Maju (W)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+      </button>
+      <button data-move="backward" class="move-btn w-9 h-9 rounded-xl bg-white/5 hover:bg-amber-500/25 active:bg-amber-500/40 flex items-center justify-center text-amber-200 transition cursor-pointer" title="Mundur (S)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+      <button data-move="right" class="move-btn w-9 h-9 rounded-xl bg-white/5 hover:bg-amber-500/25 active:bg-amber-500/40 flex items-center justify-center text-amber-200 transition cursor-pointer" title="Geser Kanan (D)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Customization Drawer / Modal -->
+  <div id="customize-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-md">
+    <div class="glass-panel rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl border border-amber-400/35 overflow-hidden">
+      <!-- Modal Header -->
+      <div class="p-5 sm:p-6 border-b border-white/10 flex items-center justify-between">
+        <div>
+          <h3 class="font-serif-museum text-2xl sm:text-3xl font-semibold text-amber-50">Personalisasi Our Museum</h3>
+          <p class="text-xs text-stone-300 mt-0.5">Unggah foto kenanganmu & ubah judul pameran secara langsung di ruang 3D.</p>
+        </div>
+        <button id="btn-close-modal" class="p-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-stone-300 hover:text-white transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Scrollable Content -->
+      <div class="p-5 sm:p-6 overflow-y-auto custom-scroll space-y-6">
+        <!-- Museum Identity Section -->
+        <div class="bg-white/5 rounded-2xl p-4 border border-white/10 space-y-3">
+          <h4 class="text-xs uppercase tracking-widest text-amber-300 font-semibold">Identitas Museum</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-stone-300 mb-1">Nama Museum (Dinding Utama)</label>
+              <input id="input-museum-name" type="text" value="OUR MUSEUM" maxlength="26" class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-sm text-amber-50 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label class="block text-xs text-stone-300 mb-1">Subjudul / Nama Pasangan</label>
+              <input id="input-museum-sub" type="text" value="Koleksi Kenangan Abadi" maxlength="38" class="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-sm text-amber-50 focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Artworks List Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs uppercase tracking-widest text-amber-300 font-semibold">8 Bingkai Kenangan di Galeri</h4>
+            <span class="text-[11px] text-stone-400">Format JPG / PNG / WebP</span>
+          </div>
+          <div id="customizer-frames-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-4 sm:p-5 border-t border-white/10 flex items-center justify-between bg-black/30">
+        <button id="btn-reset-gallery" class="px-4 py-2.5 rounded-xl text-xs font-medium text-stone-300 hover:text-white hover:bg-white/10 transition cursor-pointer">
+          Reset Default
+        </button>
+        <button id="btn-save-gallery" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 text-xs font-semibold shadow-lg hover:brightness-110 active:scale-95 transition cursor-pointer">
+          Simpan & Terapkan ke 3D
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * OUR MUSEUM — Interactive 3D Virtual Gallery
+     * Built with Three.js + Procedural Canvas Textures + Web Audio Ambient Synth
+     */
+
+    // 1. Default Curated Romantic Memory Data (with bespoke romantic couple illustrations)
+    const DEFAULT_MEMORIES = [
+      {
+        id: 0,
+        title: "Tatapan Pertama di Senja",
+        date: "14 Februari 2022",
+        story: "Dua insan berpapasan di bawah langit senja keemasan—dari sapaan singkat tumbuh rasa nyaman yang membuat waktu terasa melambat.",
+        palette: ["#f6d365", "#fda085", "#2c1e16"],
+        motif: "couple_sunset",
+        customImage: null
+      },
+      {
+        id: 1,
+        title: "Berbagi Hangat di Sudut Kota",
+        date: "03 Mei 2022",
+        story: "Duduk berdampingan sambil berbagi cerita ringan dan tawa hangat, seolah dunia di luar sana ikut tersenyum melihat kita.",
+        palette: ["#d4a373", "#faedcd", "#3d2817"],
+        motif: "couple_walk",
+        customImage: null
+      },
+      {
+        id: 2,
+        title: "Menyusuri Tepi Ombak Berdua",
+        date: "19 Agustus 2022",
+        story: "Langkah kaki kita berdampingan di tepi pantai saat angin laut berembus pelan, saling menguatkan tanpa perlu banyak kata.",
+        palette: ["#89f7fe", "#66a6ff", "#13293d"],
+        motif: "couple_shore",
+        customImage: null
+      },
+      {
+        id: 3,
+        title: "Di Bawah Langit Bertabur Bintang",
+        date: "12 November 2022",
+        story: "Menatap bintang bersama di malam yang tenang, menyimpan harapan dan doa yang sama tentang masa depan kita berdua.",
+        palette: ["#1e1b4b", "#4338ca", "#fde68a"],
+        motif: "couple_stars",
+        customImage: null
+      },
+      {
+        id: 4,
+        title: "Pelukan Hangat Satu Tahun",
+        date: "14 Februari 2023",
+        story: "Setahun berjalan beriringan melewati suka dan duka—setiap genggaman tanganmu selalu menjadi pengingat bahwa kita tak sendiri.",
+        palette: ["#ff9a9e", "#fecfef", "#4a1c2b"],
+        motif: "couple_embrace",
+        customImage: null
+      },
+      {
+        id: 5,
+        title: "Jalan Berdua di Taman Mekar",
+        date: "22 Juli 2023",
+        story: "Di antara kelopak bunga yang bermekaran, berjalan pelan di sampingmu membuat setiap langkah terasa ringan dan penuh warna.",
+        palette: ["#fbc2eb", "#a6c1ee", "#2e1f3a"],
+        motif: "couple_garden",
+        customImage: null
+      },
+      {
+        id: 6,
+        title: "Rumah yang Selalu Kutuju",
+        date: "09 Desember 2023",
+        story: "Ke mana pun langkah pergi, pulang terbaik selalu tentang kamu—tempat di mana hatiku menemukan damai dan kepastian.",
+        palette: ["#f6e27f", "#e2c391", "#2b2118"],
+        motif: "couple_home",
+        customImage: null
+      },
+      {
+        id: 7,
+        title: "Langkah Kita Menuju Selamanya",
+        date: "Hari Ini & Seterusnya",
+        story: "Dua cerita yang menyatu menjadi satu perjalanan panjang—melukis lebih banyak kenangan cinta berdua hari demi hari.",
+        palette: ["#ffd700", "#f59e0b", "#1c1917"],
+        motif: "couple_forever",
+        customImage: null
+      }
+    ];
+
+    const museumState = {
+      name: "OUR MUSEUM",
+      subtitle: "Koleksi Kenangan Abadi",
+      memories: JSON.parse(JSON.stringify(DEFAULT_MEMORIES)),
+      activeIndex: -1,
+      autoTour: false,
+      themeWarm: true,
+      activeWorld: "museum", // "museum" | "evertide" | "kittyletter"
+      everTide: {
+        theirName: "Sayang",
+        yourName: "Aku",
+        bannerText: "Will you walk every tide with me? ~ Forever",
+        letterBody: "Di pulau senja yang tak pernah benar-benar tenggelam ini, setiap ombak membawa namamu dan setiap langkah menuntunku pada satu pertanyaan di langit.",
+        question: "Maukah kamu selalu bersamaku?",
+        afterYes: "Selamanya di tepi senja yang sama.",
+        customSongUrl: null
+      },
+      kittyLetter: {
+        toName: "Sayangku",
+        fromName: "Si Kucing Manja",
+        subject: "Meow! Ada Surat Khusus Untukmu",
+        letterBody: "Kalau aku jadi kucing, aku bakal selalu nyamperin kamu setiap hari, minta elus kepala, dan nemenin kamu pas lagi capek. Terima kasih sudah jadi orang favoritku!",
+        sweetNote: "Peluk hangat & meow sayang buat kamu hari ini!"
+      },
+      infiniteLove: {
+        nameOne: "Kamu",
+        nameTwo: "Aku",
+        title: "Cinta yang Tak Pernah Berujung",
+        message: "Seperti simbol ∞ yang terus berputar tanpa awal dan tanpa akhir, rasa sayangku padamu akan selalu tumbuh di setiap detik yang kita lewati.",
+        vowReply: "∞ Janji terkunci di ruang cinta kita selamanya."
+      }
+    };
+
+    let customAudioEl = null;
+    let everTideGroup = null;
+    let kittyLetterGroup = null;
+    let kittyCatRig = null;
+    let kittyEnvelopeMesh = null;
+    let kittyHearts = [];
+    let infiniteLoveGroup = null;
+    let infinityLoopMesh = null;
+    let infinityHaloMesh = null;
+    let infinityOrbitHearts = [];
+    let infinityBoost = 1;
+    let infiniteLoveScaleIndex = 0;
+    let galaxy2dAnimId = null;
+    let galaxyStars = [];
+
+    const COSMIC_SCALES = [
+      {
+        key: "earth",
+        badge: "1 / 6 • Bumi",
+        title: "Bumi",
+        quote: "Di biru lautan dan daratan Bumi yang luas ini, langkahku selalu menemukan arah pulang saat memikirkanmu."
+      },
+      {
+        key: "saturn",
+        badge: "2 / 6 • Saturnus",
+        title: "Saturnus",
+        quote: "Seperti cincin Saturnus yang mengelilingi planetnya tanpa lelah, perhatianku berputar mengitari harimu."
+      },
+      {
+        key: "sun",
+        badge: "3 / 6 • Matahari",
+        title: "Matahari",
+        quote: "Lebih hangat dari cahaya Matahari di cakrawala, senyummu menghidupkan hari-hari yang sempat dingin."
+      },
+      {
+        key: "milkyway",
+        badge: "4 / 6 • Galaksi Bima Sakti",
+        title: "Galaksi Bima Sakti",
+        quote: "Di antara ratusan miliar bintang di Galaksi Bima Sakti, kamu tetap menjadi cahaya yang paling kuinginkan."
+      },
+      {
+        key: "universe",
+        badge: "5 / 6 • Alam Semesta Teramati",
+        title: "Seluruh Alam Semesta yang Dapat Diamati",
+        quote: "Setiap skala memiliki batas. Bahkan seluruh alam semesta yang dapat diamati pun punya batas jarak dan waktu."
+      },
+      {
+        key: "letter",
+        badge: "6 / 6 • Surat Cintamu",
+        title: "Surat Cintamu",
+        quote: "Yang terakhir, cintamu, tidak. Skala itu berakhir pada suratmu."
+      }
+    ];
+
+    function renderInfiniteLove2DScale(scaleIdx = infiniteLoveScaleIndex) {
+      infiniteLoveScaleIndex = Math.max(0, Math.min(COSMIC_SCALES.length - 1, scaleIdx));
+      const item = COSMIC_SCALES[infiniteLoveScaleIndex];
+      const il = museumState.infiniteLove;
+
+      const slider = document.getElementById('il-zoom-slider');
+      if (slider) slider.value = String(infiniteLoveScaleIndex);
+
+      document.getElementById('il-scale-badge').textContent = item.badge;
+      document.getElementById('il-stage-couple').textContent = `${il.nameOne} & ${il.nameTwo}`;
+      document.getElementById('il-stage-title').textContent = item.title;
+      document.getElementById('il-stage-quote').textContent = item.quote;
+
+      drawPlanet2DCanvas(item.key, performance.now() * 0.001);
+    }
+
+    function drawPlanet2DCanvas(scaleKey, t = 0) {
+      const pCanvas = document.getElementById('planet-2d-canvas');
+      if (!pCanvas) return;
+      const ctx = pCanvas.getContext('2d');
+      const w = pCanvas.width;
+      const h = pCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (scaleKey === "earth") {
+        const g = ctx.createRadialGradient(cx - 26, cy - 28, 12, cx, cy, 86);
+        g.addColorStop(0, '#7dd3fc');
+        g.addColorStop(0.55, '#0284c7');
+        g.addColorStop(1, '#0c4a6e');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 82, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moving continents
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, 82, 0, Math.PI * 2);
+        ctx.clip();
+        const shiftX = Math.sin(t * 0.5) * 18;
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(cx - 20 + shiftX, cy - 12, 28, 18, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(cx + 25 + shiftX, cy + 20, 22, 26, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (scaleKey === "saturn") {
+        // Back ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.34);
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 108, 28, 0, Math.PI, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // Saturn body
+        const sg = ctx.createLinearGradient(cx, cy - 66, cx, cy + 66);
+        sg.addColorStop(0, '#fde68a');
+        sg.addColorStop(0.5, '#eab308');
+        sg.addColorStop(1, '#92400e');
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Front ring
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.34);
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 108, 28, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+      } else if (scaleKey === "sun") {
+        const sunGlow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 105);
+        sunGlow.addColorStop(0, '#fffbeb');
+        sunGlow.addColorStop(0.45, '#fbbf24');
+        sunGlow.addColorStop(0.85, '#ea580c');
+        sunGlow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+        ctx.fillStyle = sunGlow;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 102 + Math.sin(t * 2.5) * 4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (scaleKey === "milkyway") {
+        // Swirling 2D galaxy spiral arms
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(t * 0.25);
+        for (let arm = 0; arm < 3; arm++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          const armGrad = ctx.createLinearGradient(0, 0, 95, 0);
+          armGrad.addColorStop(0, 'rgba(253, 224, 71, 0.9)');
+          armGrad.addColorStop(0.5, 'rgba(244, 114, 182, 0.7)');
+          armGrad.addColorStop(1, 'rgba(129, 140, 248, 0)');
+          ctx.strokeStyle = armGrad;
+          ctx.lineWidth = 12;
+          ctx.beginPath();
+          for (let r = 6; r < 96; r += 6) {
+            const ang = r * 0.055;
+            const px = Math.cos(ang) * r;
+            const py = Math.sin(ang) * r * 0.52;
+            if (r === 6) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (scaleKey === "universe") {
+        // Observable universe cosmic web rings & galaxies
+        [36, 62, 88].forEach((rad, i) => {
+          ctx.strokeStyle = `rgba(244, 114, 182, ${0.65 - i * 0.16})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad + Math.sin(t * 1.6 + i) * 2.5, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2 + t * 0.2;
+          const dist = 28 + (k % 3) * 24;
+          ctx.fillStyle = k % 2 === 0 ? '#fde047' : '#f9a8d4';
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(a) * dist, cy + Math.sin(a) * dist, 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else {
+        // Final scale: Your Love Letter card in 2D
+        ctx.fillStyle = '#fffaf0';
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.roundRect(cx - 64, cy - 46, 128, 92, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#e11d48';
+        ctx.font = 'bold 28px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('✉ ∞', cx, cy);
+      }
+    }
+
+    function startGalaxy2DAnimation() {
+      const gCanvas = document.getElementById('galaxy-2d-canvas');
+      if (!gCanvas) return;
+      const resize2D = () => {
+        gCanvas.width = window.innerWidth;
+        gCanvas.height = window.innerHeight;
+        if (galaxyStars.length === 0) {
+          galaxyStars = Array.from({ length: 90 }, () => ({
+            x: Math.random() * gCanvas.width,
+            y: Math.random() * gCanvas.height,
+            r: 0.8 + Math.random() * 2.1,
+            speed: 0.12 + Math.random() * 0.35,
+            alpha: 0.35 + Math.random() * 0.65
+          }));
+        }
+      };
+      resize2D();
+      window.addEventListener('resize', resize2D);
+
+      if (galaxy2dAnimId) cancelAnimationFrame(galaxy2dAnimId);
+      const tick2D = (now) => {
+        if (museumState.activeWorld === "infinitelove" && isPageVisible) {
+          const ctx = gCanvas.getContext('2d');
+          ctx.clearRect(0, 0, gCanvas.width, gCanvas.height);
+
+          // Moving starfield & cosmic dust
+          for (let i = 0; i < galaxyStars.length; i++) {
+            const s = galaxyStars[i];
+            s.x -= s.speed;
+            if (s.x < -10) s.x = gCanvas.width + 10;
+            ctx.fillStyle = `rgba(255, 241, 242, ${s.alpha})`;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          const curScale = COSMIC_SCALES[infiniteLoveScaleIndex] || COSMIC_SCALES[0];
+          drawPlanet2DCanvas(curScale.key, now * 0.001);
+        }
+        galaxy2dAnimId = requestAnimationFrame(tick2D);
+      };
+      galaxy2dAnimId = requestAnimationFrame(tick2D);
+    }
+
+    // Build Infinite Love 2D Galaxy & Planet Stage (No 3D scene objects)
+    function buildInfiniteLoveWorld() {
+      if (infiniteLoveGroup) {
+        scene.remove(infiniteLoveGroup);
+        infiniteLoveGroup = null;
+      }
+      renderInfiniteLove2DScale(infiniteLoveScaleIndex);
+      startGalaxy2DAnimation();
+    }
+
+    // Helper: Compress uploaded image data URL for smooth 3D rendering
+    function compressImageDataUrl(dataUrl, maxSide = 640, quality = 0.82) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const w = img.width || maxSide;
+          const h = img.height || maxSide;
+          const scale = Math.min(1, maxSide / Math.max(w, h));
+          const cw = Math.max(1, Math.round(w * scale));
+          const ch = Math.max(1, Math.round(h * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = cw;
+          canvas.height = ch;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          try {
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) {
+            resolve(dataUrl);
+          }
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    // 2. Procedural Canvas Texture Generators for Romantic Couple Paintings
+    function createArtworkCanvasTexture(memory) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 640;
+      const ctx = canvas.getContext('2d');
+
+      const [c1, c2, c3] = memory.palette || ["#f6d365", "#fda085", "#2c1e16"];
+      const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      bgGrad.addColorStop(0, c1);
+      bgGrad.addColorStop(0.55, c2);
+      bgGrad.addColorStop(1, c3);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Artistic romantic couple illustration on canvas
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height * 0.43);
+
+      // Soft warm glow behind the couple
+      const auraGrad = ctx.createRadialGradient(0, -10, 18, 0, 0, 195);
+      auraGrad.addColorStop(0, 'rgba(255, 248, 225, 0.72)');
+      auraGrad.addColorStop(0.55, 'rgba(253, 186, 116, 0.28)');
+      auraGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = auraGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, 195, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle decorative arch / horizon line
+      ctx.strokeStyle = 'rgba(255, 250, 235, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 10, 142, Math.PI, 0);
+      ctx.stroke();
+
+      // Ground / horizon silhouette line
+      ctx.strokeStyle = 'rgba(255, 244, 214, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-175, 86);
+      ctx.lineTo(175, 86);
+      ctx.stroke();
+
+      // Helper to draw a graceful romantic couple silhouette facing each other
+      const drawCoupleSilhouette = (leanTilt = 0) => {
+        ctx.save();
+        ctx.translate(0, 12);
+        ctx.rotate(leanTilt);
+
+        const silColor = 'rgba(34, 21, 17, 0.84)';
+        const accentColor = 'rgba(255, 228, 196, 0.55)';
+        ctx.fillStyle = silColor;
+
+        // Partner 1 (left side)
+        ctx.beginPath();
+        ctx.arc(-34, -36, 17, 0, Math.PI * 2); // head
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-54, 74);
+        ctx.quadraticCurveTo(-50, -10, -34, -14);
+        ctx.quadraticCurveTo(-18, -10, -16, 74);
+        ctx.closePath();
+        ctx.fill();
+
+        // Partner 2 (right side, leaning gently inward)
+        ctx.beginPath();
+        ctx.arc(32, -32, 15.5, 0, Math.PI * 2); // head
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(12, 74);
+        ctx.quadraticCurveTo(15, -8, 32, -12);
+        ctx.quadraticCurveTo(49, -6, 54, 74);
+        ctx.closePath();
+        ctx.fill();
+
+        // Joined hands / warm heart between them
+        ctx.strokeStyle = accentColor;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-18, 16);
+        ctx.quadraticCurveTo(0, 6, 16, 16);
+        ctx.stroke();
+
+        // Small floating heart above the couple
+        ctx.fillStyle = 'rgba(255, 182, 193, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(0, -64);
+        ctx.bezierCurveTo(-11, -76, -24, -64, 0, -45);
+        ctx.bezierCurveTo(24, -64, 11, -76, 0, -64);
+        ctx.fill();
+
+        ctx.restore();
+      };
+
+      if (memory.motif === "couple_stars") {
+        ctx.fillStyle = '#fffbeb';
+        const stars = [[-155,-135],[-105,65],[125,-115],[155,45],[35,125],[-55,-165],[105,145]];
+        stars.forEach(([sx, sy], idx) => {
+          ctx.beginPath();
+          ctx.arc(sx, sy, idx % 2 === 0 ? 4 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        drawCoupleSilhouette(-0.02);
+      } else if (memory.motif === "couple_shore") {
+        for (let i = -2; i <= 2; i++) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          for (let x = -180; x <= 180; x += 12) {
+            const y = Math.sin(x * 0.02 + i) * 10 + 98 + i * 14;
+            if (x === -180) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        drawCoupleSilhouette(0.02);
+      } else {
+        drawCoupleSilhouette(0);
+      }
+
+      ctx.restore();
+
+      // Inner museum passe-partout border line
+      ctx.strokeStyle = 'rgba(255, 248, 230, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(38, 38, canvas.width - 76, canvas.height - 76);
+
+      // Bottom Caption Band inside Artwork
+      const bandGrad = ctx.createLinearGradient(0, canvas.height - 250, 0, canvas.height);
+      bandGrad.addColorStop(0, 'rgba(15, 12, 10, 0)');
+      bandGrad.addColorStop(1, 'rgba(15, 12, 10, 0.82)');
+      ctx.fillStyle = bandGrad;
+      ctx.fillRect(0, canvas.height - 250, canvas.width, 250);
+
+      // Date & Title Typography on Canvas
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = '600 15px Inter, sans-serif';
+      ctx.fillText(memory.date.toUpperCase(), canvas.width / 2, canvas.height - 84);
+
+      ctx.fillStyle = '#fffbeb';
+      ctx.font = 'italic 600 32px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(memory.title, canvas.width / 2, canvas.height - 48);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.anisotropy = 1;
+      return texture;
+    }
+
+    function createMarbleFloorTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // Warm cream-ivory marble base
+      ctx.fillStyle = '#ebe4d8';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Subtle marble veins
+      for (let i = 0; i < 16; i++) {
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(180, 165, 145, 0.22)' : 'rgba(255, 255, 255, 0.45)';
+        ctx.lineWidth = 1 + (i % 2);
+        ctx.beginPath();
+        let x = Math.random() * 256;
+        let y = 0;
+        ctx.moveTo(x, y);
+        while (y < 256) {
+          y += 16;
+          x += (Math.random() - 0.5) * 20;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      // Tile grid lines
+      ctx.strokeStyle = 'rgba(160, 145, 125, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(0, 0, 128, 128);
+      ctx.strokeRect(128, 0, 128, 128);
+      ctx.strokeRect(0, 128, 128, 128);
+      ctx.strokeRect(128, 128, 128, 128);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(8, 14);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 1;
+      return tex;
+    }
+
+    function createBannerTexture(titleText, subtitleText) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 320;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Gold ornamental divider line
+      ctx.strokeStyle = '#d4af37';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(220, 62);
+      ctx.lineTo(804, 62);
+      ctx.stroke();
+
+      // Main Museum Title in Gold Leaf
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f3d27a';
+      ctx.font = '700 62px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(titleText.toUpperCase(), canvas.width / 2, 124);
+
+      // Subtitle
+      ctx.fillStyle = '#e7e5e4';
+      ctx.font = '400 22px Inter, sans-serif';
+      ctx.fillText(subtitleText, canvas.width / 2, 168);
+
+      // Bottom ornamental line
+      ctx.beginPath();
+      ctx.moveTo(230, 198);
+      ctx.lineTo(804, 198);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 1;
+      return tex;
+    }
+
+    // 3. Web Audio API Gentle Romantic Piano Ambient Generator (Zero External MP3s)
+    class AmbientMusicEngine {
+      constructor() {
+        this.ctx = null;
+        this.isPlaying = false;
+        this.timer = null;
+        this.step = 0;
+        // Romantic Fmaj7 -> Cmaj7 -> Dm7 -> Bbmaj7 arpeggio notes (Hz)
+        this.chords = [
+          [174.61, 220.00, 261.63, 329.63, 349.23],
+          [130.81, 196.00, 246.94, 261.63, 329.63],
+          [146.83, 220.00, 261.63, 329.63, 349.23],
+          [116.54, 174.61, 220.00, 261.63, 293.66]
+        ];
+      }
+
+      toggle() {
+        if (this.isPlaying) {
+          this.stop();
+        } else {
+          this.start();
+        }
+        return this.isPlaying;
+      }
+
+      start() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+        this.isPlaying = true;
+        this.playNextNote();
+        this.timer = setInterval(() => this.playNextNote(), 950);
+      }
+
+      stop() {
+        this.isPlaying = false;
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+      }
+
+      playNextNote() {
+        if (!this.isPlaying || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const chordIdx = Math.floor(this.step / 4) % this.chords.length;
+        const noteIdx = this.step % 5;
+        const freq = this.chords[chordIdx][noteIdx];
+
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.045, now + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        osc.start(now);
+        osc.stop(now + 2.5);
+        this.step++;
+      }
+    }
+    const musicEngine = new AmbientMusicEngine();
+
+    // 4. Three.js Scene, Camera & Renderer Setup
+    let scene, camera, renderer, raycaster, mouse;
+    let ambientLight, hemiLight, dirLight, pointLights = [];
+    let wallMaterials = [], floorMaterial, bannerMesh;
+    let frameMeshes = [];
+    let dustParticles;
+
+    // Camera navigation & smooth interpolation state (initialized safely inside initThree)
+    let camRig;
+    let clock, forwardVec, rightVec, euler;
+    let isPageVisible = true;
+    let sharedGoldMat, sharedTrimMat, sharedWoodMat, sharedVelvetMat;
+
+    function initThree() {
+      camRig = {
+        pos: new THREE.Vector3(0, 2.3, 15.5),
+        targetPos: new THREE.Vector3(0, 2.3, 15.5),
+        yaw: 0,
+        targetYaw: 0,
+        pitch: 0,
+        targetPitch: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        dragMoved: false,
+        keys: { forward: false, backward: false, left: false, right: false }
+      };
+      clock = new THREE.Clock();
+      forwardVec = new THREE.Vector3();
+      rightVec = new THREE.Vector3();
+      euler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+      // Shared materials to reduce GPU shader/state switches
+      sharedGoldMat = new THREE.MeshStandardMaterial({
+        color: 0xd4af37,
+        roughness: 0.32,
+        metalness: 0.78
+      });
+      sharedTrimMat = new THREE.MeshStandardMaterial({
+        color: 0x171310,
+        roughness: 0.65
+      });
+      sharedWoodMat = new THREE.MeshStandardMaterial({
+        color: 0x241911,
+        roughness: 0.55
+      });
+      sharedVelvetMat = new THREE.MeshStandardMaterial({
+        color: 0x3b1d26,
+        roughness: 0.85
+      });
+
+      const container = document.getElementById('canvas-container');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x16120e);
+      scene.fog = new THREE.FogExp2(0x16120e, 0.02);
+
+      camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 80);
+      camera.position.copy(camRig.pos);
+
+      // Cap pixelRatio at 1.5 for crisp visuals without heavy fill-rate lag
+      renderer = new THREE.WebGLRenderer({
+        antialias: window.devicePixelRatio <= 1.5,
+        powerPreference: "high-performance"
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.shadowMap.enabled = false;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      container.appendChild(renderer.domElement);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      setupLighting();
+      buildMuseumArchitecture();
+      buildArtworkFrames();
+      buildCenterpieceAndDecor();
+      buildGoldenDust();
+      setupControls();
+    }
+
+    // 5. Museum Lighting (Lightweight lighting without expensive shadow maps or extra spot lights)
+    function setupLighting() {
+      ambientLight = new THREE.AmbientLight(0xfff1dc, 0.72);
+      scene.add(ambientLight);
+
+      hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3b2f24, 0.75);
+      scene.add(hemiLight);
+
+      dirLight = new THREE.DirectionalLight(0xffe6c2, 0.65);
+      dirLight.position.set(6, 14, 10);
+      scene.add(dirLight);
+
+      // Two balanced ceiling lights along the hall
+      [-8, 8].forEach(z => {
+        const pt = new THREE.PointLight(0xffdca8, 0.65, 24);
+        pt.position.set(0, 6.6, z);
+        scene.add(pt);
+        pointLights.push(pt);
+      });
+    }
+
+    // 6. Build Classical Museum Architecture (Floor, Runner Carpet, Walls, Columns, Ceiling & Banner)
+    function buildMuseumArchitecture() {
+      wallMaterials = [];
+
+      const floorTex = createMarbleFloorTexture();
+      floorMaterial = new THREE.MeshStandardMaterial({
+        map: floorTex,
+        roughness: 0.35,
+        metalness: 0.08
+      });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(16, 38), floorMaterial);
+      floor.rotation.x = -Math.PI / 2;
+      scene.add(floor);
+
+      // Red runner carpet with gold trim along the center aisle
+      const carpetMat = new THREE.MeshStandardMaterial({ color: 0x6b1724, roughness: 0.85 });
+      const carpet = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 34.5), carpetMat);
+      carpet.rotation.x = -Math.PI / 2;
+      carpet.position.set(0, 0.012, -0.5);
+      scene.add(carpet);
+
+      const goldStripGeom = new THREE.PlaneGeometry(0.08, 34.5);
+      [-1.34, 1.34].forEach(x => {
+        const strip = new THREE.Mesh(goldStripGeom, sharedGoldMat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set(x, 0.014, -0.5);
+        scene.add(strip);
+      });
+
+      const mainWallMat = new THREE.MeshStandardMaterial({ color: 0x26201b, roughness: 0.82 });
+      wallMaterials.push(mainWallMat);
+
+      // Back wall (-Z = -18.8)
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(16.2, 7.6, 0.4), mainWallMat);
+      backWall.position.set(0, 3.8, -18.8);
+      scene.add(backWall);
+
+      // Front wall (+Z = 18.8)
+      const frontWall = new THREE.Mesh(new THREE.BoxGeometry(16.2, 7.6, 0.4), mainWallMat);
+      frontWall.position.set(0, 3.8, 18.8);
+      scene.add(frontWall);
+
+      // Left & Right walls
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7.6, 38), mainWallMat);
+      leftWall.position.set(-7.9, 3.8, 0);
+      scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 7.6, 38), mainWallMat);
+      rightWall.position.set(7.9, 3.8, 0);
+      scene.add(rightWall);
+
+      // Ceiling
+      const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(16.2, 38), sharedTrimMat);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(0, 7.5, 0);
+      scene.add(ceiling);
+
+      // Classical Columns along Left & Right sides
+      const colGeom = new THREE.CylinderGeometry(0.32, 0.36, 7.2, 12);
+      const capGeom = new THREE.BoxGeometry(0.95, 0.28, 0.95);
+      [-14, -5, 5, 14].forEach(z => {
+        [-6.8, 6.8].forEach(x => {
+          const col = new THREE.Mesh(colGeom, sharedWoodMat);
+          col.position.set(x, 3.6, z);
+          const topCap = new THREE.Mesh(capGeom, sharedGoldMat);
+          topCap.position.set(x, 7.25, z);
+          const botCap = new THREE.Mesh(capGeom, sharedGoldMat);
+          botCap.position.set(x, 0.14, z);
+          scene.add(col, topCap, botCap);
+        });
+      });
+
+      // Museum Title Banner on Back Wall above Center
+      const bannerTex = createBannerTexture(museumState.name, museumState.subtitle);
+      const bannerMat = new THREE.MeshBasicMaterial({
+        map: bannerTex,
+        transparent: true,
+        side: THREE.DoubleSide
+      });
+      bannerMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), bannerMat);
+      bannerMesh.position.set(0, 5.55, -18.55);
+      scene.add(bannerMesh);
+    }
+
+    // Helper: Create dynamic canvas texture for Ever Tide sand writing & sky banner
+    function createSandNameTexture(theirName) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(138, 102, 58, 0.62)';
+      ctx.font = 'italic 700 58px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(theirName || "Sayang", canvas.width / 2, canvas.height / 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 1;
+      return tex;
+    }
+
+    function createPlaneBannerTexture(bannerText) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#fffaf0';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(6, 6, canvas.width - 12, canvas.height - 12);
+
+      const parts = (bannerText || "").split('~');
+      const mainLine = parts[0].trim();
+      const signLine = parts[1] ? `~ ${parts[1].trim()}` : '';
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#1c1917';
+      ctx.font = signLine
+        ? 'italic 600 44px "Cormorant Garamond", Georgia, serif'
+        : 'italic 600 52px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(mainLine, canvas.width / 2, signLine ? 78 : 108);
+
+      if (signLine) {
+        ctx.fillStyle = '#b45309';
+        ctx.font = '600 26px Inter, sans-serif';
+        ctx.fillText(signLine, canvas.width / 2, 134);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 1;
+      return tex;
+    }
+
+    // Build Ever Tide 3D Sunset Island World (Lightweight geometries for smooth mobile FPS)
+    function buildEverTideWorld() {
+      if (everTideGroup) {
+        scene.remove(everTideGroup);
+        everTideGroup = null;
+        planeRig = null;
+        waterMesh = null;
+      }
+
+      everTideGroup = new THREE.Group();
+
+      // Sunset sky dome gradient via large sphere
+      const skyCanvas = document.createElement('canvas');
+      skyCanvas.width = 32;
+      skyCanvas.height = 128;
+      const sctx = skyCanvas.getContext('2d');
+      const sgrad = sctx.createLinearGradient(0, 0, 0, 128);
+      sgrad.addColorStop(0, '#2d1e4f');
+      sgrad.addColorStop(0.45, '#c2594b');
+      sgrad.addColorStop(0.78, '#f59e0b');
+      sgrad.addColorStop(1, '#fde68a');
+      sctx.fillStyle = sgrad;
+      sctx.fillRect(0, 0, 32, 128);
+      const skyTex = new THREE.CanvasTexture(skyCanvas);
+      skyTex.encoding = THREE.sRGBEncoding;
+      const skyDome = new THREE.Mesh(
+        new THREE.SphereGeometry(55, 16, 12),
+        new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+      );
+      everTideGroup.add(skyDome);
+
+      // Low sun disc on horizon
+      const sun = new THREE.Mesh(
+        new THREE.CircleGeometry(4.2, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false })
+      );
+      sun.position.set(0, 6.5, -36);
+      everTideGroup.add(sun);
+
+      // Endless sunset ocean plane
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x1e4d6b,
+        roughness: 0.25,
+        metalness: 0.35
+      });
+      waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), waterMat);
+      waterMesh.rotation.x = -Math.PI / 2;
+      waterMesh.position.set(0, -0.15, -18);
+      everTideGroup.add(waterMesh);
+
+      // Sandy island base
+      const sandMat = new THREE.MeshStandardMaterial({ color: 0xe8cfa0, roughness: 0.88 });
+      const island = new THREE.Mesh(new THREE.CylinderGeometry(13.5, 15.5, 0.5, 24), sandMat);
+      island.position.set(0, 0.1, 2);
+      everTideGroup.add(island);
+
+      // Name written in the sand
+      const sandTex = createSandNameTexture(museumState.everTide.theirName);
+      const sandSign = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.2, 2.3),
+        new THREE.MeshBasicMaterial({ map: sandTex, transparent: true, depthWrite: false })
+      );
+      sandSign.rotation.x = -Math.PI / 2;
+      sandSign.position.set(0, 0.36, 5.2);
+      everTideGroup.add(sandSign);
+
+      // Wooden boardwalk & sealed letter box over the water edge
+      const dockMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.78 });
+      const dock = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.16, 7.5), dockMat);
+      dock.position.set(0, 0.42, -9.5);
+      everTideGroup.add(dock);
+
+      // Sealed letter envelope on boardwalk
+      const letterGroup = new THREE.Group();
+      letterGroup.position.set(0, 0.56, -11.8);
+      const env = new THREE.Mesh(
+        new THREE.BoxGeometry(0.75, 0.06, 0.52),
+        new THREE.MeshStandardMaterial({ color: 0xfff8eb, roughness: 0.6 })
+      );
+      const seal = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.08, 10),
+        new THREE.MeshStandardMaterial({ color: 0x9f1239, roughness: 0.4 })
+      );
+      seal.position.set(0, 0.02, 0.06);
+      letterGroup.add(env, seal);
+      everTideGroup.add(letterGroup);
+
+      // Flower arch near center-right
+      const archPostGeom = new THREE.CylinderGeometry(0.08, 0.08, 2.8, 8);
+      const leftPost = new THREE.Mesh(archPostGeom, sharedWoodMat);
+      leftPost.position.set(-1.3, 1.6, 0);
+      const rightPost = new THREE.Mesh(archPostGeom, sharedWoodMat);
+      rightPost.position.set(1.3, 1.6, 0);
+      const archTop = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.08, 8, 18, Math.PI), sharedWoodMat);
+      archTop.position.set(0, 3.0, 0);
+      everTideGroup.add(leftPost, rightPost, archTop);
+
+      const blossomMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.7 });
+      const blossomGeom = new THREE.SphereGeometry(0.18, 8, 8);
+      for (let i = 0; i < 8; i++) {
+        const ang = (Math.PI / 7) * i;
+        const flower = new THREE.Mesh(blossomGeom, blossomMat);
+        flower.position.set(Math.cos(ang) * 1.32, 3.0 + Math.sin(ang) * 1.32, 0);
+        everTideGroup.add(flower);
+      }
+
+      // Simple palm trees around island edges
+      const trunkGeom = new THREE.CylinderGeometry(0.12, 0.2, 3.4, 7);
+      const frondGeom = new THREE.ConeGeometry(1.25, 0.55, 6);
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x2f5d3a, roughness: 0.75 });
+      [[-7.5, 4.5], [7.8, 3.8], [-6.2, -5.5], [6.6, -5.0]].forEach(([px, pz]) => {
+        const tree = new THREE.Group();
+        tree.position.set(px, 0.35, pz);
+        const trunk = new THREE.Mesh(trunkGeom, dockMat);
+        trunk.position.y = 1.7;
+        const crown = new THREE.Mesh(frondGeom, frondMat);
+        crown.position.y = 3.5;
+        tree.add(trunk, crown);
+        everTideGroup.add(tree);
+      });
+
+      // Sky Plane towing custom banner across the sunset sky
+      planeRig = new THREE.Group();
+      const fuselage = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.42, 0.45),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 })
+      );
+      const wing = new THREE.Mesh(
+        new THREE.BoxGeometry(0.45, 0.06, 2.2),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4 })
+      );
+      wing.position.y = 0.08;
+      planeRig.add(fuselage, wing);
+
+      const bannerTex = createPlaneBannerTexture(museumState.everTide.bannerText);
+      const bannerPlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.8, 1.35),
+        new THREE.MeshBasicMaterial({ map: bannerTex, side: THREE.DoubleSide })
+      );
+      bannerPlane.position.set(4.5, -0.15, 0);
+      planeRig.add(bannerPlane);
+
+      planeRig.position.set(-18, 9.5, -16);
+      everTideGroup.add(planeRig);
+
+      scene.add(everTideGroup);
+    }
+
+    // Build Kitty Letter 3D World (Pastel cozy room/garden, 3D kitty with ribbon, floating hearts & 3D envelope)
+    function buildKittyLetterWorld() {
+      if (kittyLetterGroup) {
+        scene.remove(kittyLetterGroup);
+        kittyLetterGroup = null;
+        kittyCatRig = null;
+        kittyEnvelopeMesh = null;
+        kittyHearts = [];
+      }
+
+      kittyLetterGroup = new THREE.Group();
+
+      // Soft pastel sky / room backdrop
+      const bgCanvas = document.createElement('canvas');
+      bgCanvas.width = 32;
+      bgCanvas.height = 128;
+      const bctx = bgCanvas.getContext('2d');
+      const bgrad = bctx.createLinearGradient(0, 0, 0, 128);
+      bgrad.addColorStop(0, '#3b243b');
+      bgrad.addColorStop(0.55, '#8c4a6b');
+      bgrad.addColorStop(1, '#fbcfe8');
+      bctx.fillStyle = bgrad;
+      bctx.fillRect(0, 0, 32, 128);
+      const bgTex = new THREE.CanvasTexture(bgCanvas);
+      bgTex.encoding = THREE.sRGBEncoding;
+
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(50, 16, 12),
+        new THREE.MeshBasicMaterial({ map: bgTex, side: THREE.BackSide, fog: false })
+      );
+      kittyLetterGroup.add(dome);
+
+      // Pastel rug & floor platform
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xfff1f5, roughness: 0.75 });
+      const floor = new THREE.Mesh(new THREE.CylinderGeometry(12, 13, 0.35, 24), floorMat);
+      floor.position.set(0, 0.05, 0);
+      kittyLetterGroup.add(floor);
+
+      const rugMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.85 });
+      const rug = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.2, 0.04, 24), rugMat);
+      rug.position.set(0, 0.24, -1.5);
+      kittyLetterGroup.add(rug);
+
+      // Cute 3D Kitty Character standing on the rug
+      kittyCatRig = new THREE.Group();
+      kittyCatRig.position.set(0, 0.26, -2.6);
+
+      const furMat = new THREE.MeshStandardMaterial({ color: 0xfffaf7, roughness: 0.65 });
+      const earInnerMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.6 });
+      const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f191c, roughness: 0.4 });
+
+      // Body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.72, 16, 14), furMat);
+      body.scale.set(0.95, 1.15, 0.85);
+      body.position.set(0, 0.72, 0);
+      kittyCatRig.add(body);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.66, 18, 16), furMat);
+      head.scale.set(1.12, 0.95, 0.92);
+      head.position.set(0, 1.65, 0.05);
+      kittyCatRig.add(head);
+
+      // Pointed Kitty Ears
+      const earGeom = new THREE.ConeGeometry(0.24, 0.46, 10);
+      const earInnerGeom = new THREE.ConeGeometry(0.13, 0.28, 8);
+
+      const leftEar = new THREE.Mesh(earGeom, furMat);
+      leftEar.position.set(-0.42, 2.18, 0.05);
+      leftEar.rotation.z = 0.28;
+      const leftInner = new THREE.Mesh(earInnerGeom, earInnerMat);
+      leftInner.position.set(-0.42, 2.14, 0.14);
+      leftInner.rotation.z = 0.28;
+
+      const rightEar = new THREE.Mesh(earGeom, furMat);
+      rightEar.position.set(0.42, 2.18, 0.05);
+      rightEar.rotation.z = -0.28;
+      const rightInner = new THREE.Mesh(earInnerGeom, earInnerMat);
+      rightInner.position.set(0.42, 2.14, 0.14);
+      rightInner.rotation.z = -0.28;
+      kittyCatRig.add(leftEar, leftInner, rightEar, rightInner);
+
+      // Signature Kitty Bow / Ribbon on right ear
+      const bowCenter = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), ribbonMat);
+      bowCenter.position.set(0.42, 2.02, 0.48);
+      const bowLeft = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), ribbonMat);
+      bowLeft.position.set(0.28, 2.02, 0.48);
+      const bowRight = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.08), ribbonMat);
+      bowRight.position.set(0.56, 2.02, 0.48);
+      kittyCatRig.add(bowCenter, bowLeft, bowRight);
+
+      // Eyes & Yellow Nose
+      const eyeGeom = new THREE.SphereGeometry(0.075, 10, 10);
+      const leftEye = new THREE.Mesh(eyeGeom, darkMat);
+      leftEye.position.set(-0.24, 1.72, 0.62);
+      const rightEye = new THREE.Mesh(eyeGeom, darkMat);
+      rightEye.position.set(0.24, 1.72, 0.62);
+      const nose = new THREE.Mesh(
+        new THREE.BoxGeometry(0.13, 0.08, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+      );
+      nose.position.set(0, 1.58, 0.65);
+      kittyCatRig.add(leftEye, rightEye, nose);
+
+      // Curved Tail
+      const tail = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.09, 8, 16, Math.PI * 1.15), furMat);
+      tail.position.set(0.48, 0.85, -0.58);
+      tail.rotation.y = Math.PI / 2;
+      kittyCatRig.add(tail);
+
+      kittyLetterGroup.add(kittyCatRig);
+
+      // Floating 3D Letter Envelope in front of Kitty
+      kittyEnvelopeMesh = new THREE.Group();
+      kittyEnvelopeMesh.position.set(0, 1.25, -0.4);
+
+      const envBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.72, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0xfffaf0, roughness: 0.5 })
+      );
+      const envFlap = new THREE.Mesh(
+        new THREE.ConeGeometry(0.66, 0.42, 4),
+        new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.5 })
+      );
+      envFlap.rotation.x = Math.PI;
+      envFlap.rotation.y = Math.PI / 4;
+      envFlap.position.set(0, 0.22, 0.07);
+
+      const heartSeal = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.14, 0),
+        new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.35 })
+      );
+      heartSeal.position.set(0, 0.02, 0.09);
+      kittyEnvelopeMesh.add(envBody, envFlap, heartSeal);
+      kittyLetterGroup.add(kittyEnvelopeMesh);
+
+      // Lightweight floating hearts around the scene
+      const heartGeom = new THREE.OctahedronGeometry(0.16, 0);
+      const heartMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.4 });
+      const heartCoords = [
+        [-2.6, 2.2, -2.2],
+        [2.6, 2.4, -2.0],
+        [-3.4, 1.5, 1.5],
+        [3.3, 1.8, 1.2],
+        [0, 3.3, -3.4]
+      ];
+      heartCoords.forEach(([hx, hy, hz], idx) => {
+        const h = new THREE.Mesh(heartGeom, heartMat);
+        h.position.set(hx, hy, hz);
+        h.userData = { baseY: hy, phase: idx * 1.1 };
+        kittyLetterGroup.add(h);
+        kittyHearts.push(h);
+      });
+
+      scene.add(kittyLetterGroup);
+    }
+
+    // Build Infinite Love 3D World (3D Infinity Curve, Luminous Ring & Orbiting Hearts)
+    function buildInfiniteLoveWorld() {
+      if (infiniteLoveGroup) {
+        scene.remove(infiniteLoveGroup);
+        infiniteLoveGroup = null;
+        infinityLoopMesh = null;
+        infinityHaloMesh = null;
+        infinityOrbitHearts = [];
+      }
+
+      infiniteLoveGroup = new THREE.Group();
+
+      // Deep romantic twilight sky dome
+      const ilCanvas = document.createElement('canvas');
+      ilCanvas.width = 32;
+      ilCanvas.height = 128;
+      const ictx = ilCanvas.getContext('2d');
+      const igrad = ictx.createLinearGradient(0, 0, 0, 128);
+      igrad.addColorStop(0, '#1e102b');
+      igrad.addColorStop(0.5, '#6b2349');
+      igrad.addColorStop(1, '#f4a261');
+      ictx.fillStyle = igrad;
+      ictx.fillRect(0, 0, 32, 128);
+      const ilTex = new THREE.CanvasTexture(ilCanvas);
+      ilTex.encoding = THREE.sRGBEncoding;
+
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(52, 16, 12),
+        new THREE.MeshBasicMaterial({ map: ilTex, side: THREE.BackSide, fog: false })
+      );
+      infiniteLoveGroup.add(dome);
+
+      // Soft glowing platform underneath
+      const baseRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.5, 8.2, 0.28, 24),
+        new THREE.MeshStandardMaterial({ color: 0x2a1628, roughness: 0.6, metalness: 0.25 })
+      );
+      baseRing.position.set(0, 0.05, -2.5);
+      infiniteLoveGroup.add(baseRing);
+
+      // Lemniscate (Figure-8 / Infinity ∞) 3D Curve
+      const pts = [];
+      const segments = 64;
+      for (let i = 0; i <= segments; i++) {
+        const t = (i / segments) * Math.PI * 2;
+        const denom = 1 + Math.sin(t) * Math.sin(t);
+        const x = (2.7 * Math.cos(t)) / denom;
+        const y = (2.7 * Math.sin(t) * Math.cos(t)) / denom;
+        const z = Math.sin(t * 2) * 0.35;
+        pts.push(new THREE.Vector3(x, y + 2.35, z - 2.5));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts, true);
+      const loopGeom = new THREE.TubeGeometry(curve, 72, 0.13, 10, true);
+      const loopMat = new THREE.MeshStandardMaterial({
+        color: 0xfb7185,
+        emissive: 0x9f1239,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.65
+      });
+      infinityLoopMesh = new THREE.Mesh(loopGeom, loopMat);
+      infiniteLoveGroup.add(infinityLoopMesh);
+
+      // Outer golden halo ring around the infinity emblem
+      const haloGeom = new THREE.TorusGeometry(3.65, 0.045, 8, 36);
+      const haloMat = new THREE.MeshStandardMaterial({
+        color: 0xfcd34d,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.3,
+        roughness: 0.3,
+        metalness: 0.8
+      });
+      infinityHaloMesh = new THREE.Mesh(haloGeom, haloMat);
+      infinityHaloMesh.position.set(0, 2.35, -2.5);
+      infiniteLoveGroup.add(infinityHaloMesh);
+
+      // Orbiting heart gems around the infinity emblem
+      const hGeom = new THREE.OctahedronGeometry(0.18, 0);
+      const hMat = new THREE.MeshStandardMaterial({ color: 0xff9ebb, roughness: 0.35 });
+      for (let i = 0; i < 8; i++) {
+        const heart = new THREE.Mesh(hGeom, hMat);
+        const angle = (i / 8) * Math.PI * 2;
+        heart.userData = { angle, radius: 4.1, yOffset: 2.35 + Math.sin(angle * 2) * 0.45 };
+        heart.position.set(
+          Math.cos(angle) * heart.userData.radius,
+          heart.userData.yOffset,
+          -2.5 + Math.sin(angle) * heart.userData.radius
+        );
+        infiniteLoveGroup.add(heart);
+        infinityOrbitHearts.push(heart);
+      }
+
+      scene.add(infiniteLoveGroup);
+    }
+
+    // Switch active 3D world smoothly ("museum", "evertide", "kittyletter", or "infinitelove")
+    function switchWorld(worldKey) {
+      stopAutoTour();
+      resetToOverview();
+      museumState.activeWorld = worldKey;
+
+      const isMuseum = worldKey === "museum";
+      const isEverTide = worldKey === "evertide";
+      const isKittyLetter = worldKey === "kittyletter";
+      const isInfiniteLove = worldKey === "infinitelove";
+
+      // Toggle visibility of world groups while keeping shared lights & dust particles
+      scene.children.forEach(obj => {
+        if (obj === everTideGroup) {
+          obj.visible = isEverTide;
+        } else if (obj === kittyLetterGroup) {
+          obj.visible = isKittyLetter;
+        } else if (obj === infiniteLoveGroup) {
+          obj.visible = isInfiniteLove;
+        } else if (
+          obj === ambientLight ||
+          obj === hemiLight ||
+          obj === dirLight ||
+          pointLights.includes(obj) ||
+          obj === dustParticles
+        ) {
+          obj.visible = true;
+        } else {
+          obj.visible = isMuseum;
+        }
+      });
+
+      if (isEverTide) {
+        if (!everTideGroup) buildEverTideWorld();
+        everTideGroup.visible = true;
+        scene.background.setHex(0x4a2538);
+        scene.fog.color.setHex(0x8c4a46);
+        document.getElementById('hud-museum-title').textContent = "Ever Tide";
+        document.getElementById('hud-museum-curator').textContent = `Pulau Senja • ${museumState.everTide.theirName} & ${museumState.everTide.yourName}`;
+        camRig.targetPos.set(0, 2.1, 9.2);
+        camRig.targetYaw = 0;
+        camRig.targetPitch = -0.04;
+      } else if (isKittyLetter) {
+        if (!kittyLetterGroup) buildKittyLetterWorld();
+        kittyLetterGroup.visible = true;
+        scene.background.setHex(0x4a2540);
+        scene.fog.color.setHex(0x9d5278);
+        document.getElementById('hud-museum-title').textContent = "Kitty Letter";
+        document.getElementById('hud-museum-curator').textContent = `Untuk ${museumState.kittyLetter.toName} • ${museumState.kittyLetter.fromName}`;
+        camRig.targetPos.set(0, 1.85, 5.2);
+        camRig.targetYaw = 0;
+        camRig.targetPitch = -0.03;
+      } else if (isInfiniteLove) {
+        if (!infiniteLoveGroup) buildInfiniteLoveWorld();
+        infiniteLoveGroup.visible = true;
+        scene.background.setHex(0x2c142e);
+        scene.fog.color.setHex(0x6b2349);
+        document.getElementById('hud-museum-title').textContent = "Infinite Love";
+        document.getElementById('hud-museum-curator').textContent = `${museumState.infiniteLove.nameOne} ∞ ${museumState.infiniteLove.nameTwo}`;
+        camRig.targetPos.set(0, 2.25, 5.4);
+        camRig.targetYaw = 0;
+        camRig.targetPitch = 0;
+      } else {
+        if (everTideGroup) everTideGroup.visible = false;
+        if (kittyLetterGroup) kittyLetterGroup.visible = false;
+        if (infiniteLoveGroup) infiniteLoveGroup.visible = false;
+        if (museumState.themeWarm) {
+          scene.background.setHex(0x16120e);
+          scene.fog.color.setHex(0x16120e);
+        } else {
+          scene.background.setHex(0xd8d2c7);
+          scene.fog.color.setHex(0xd8d2c7);
+        }
+        document.getElementById('hud-museum-title').textContent = museumState.name;
+        document.getElementById('hud-museum-curator').textContent = museumState.subtitle;
+        camRig.targetPos.set(0, 2.35, 11.5);
+        camRig.targetYaw = 0;
+        camRig.targetPitch = 0.02;
+      }
+
+      document.getElementById('museum-bottom-controls').classList.toggle('hidden', !isMuseum);
+      document.getElementById('evertide-bottom-controls').classList.toggle('hidden', !isEverTide);
+      document.getElementById('kittyletter-bottom-controls').classList.toggle('hidden', !isKittyLetter);
+      document.getElementById('infinitelove-bottom-controls').classList.toggle('hidden', !isInfiniteLove);
+
+      const ilStage = document.getElementById('infinite-love-stage');
+      if (ilStage) {
+        ilStage.classList.toggle('hidden', !isInfiniteLove);
+        ilStage.classList.toggle('flex', isInfiniteLove);
+      }
+      if (isInfiniteLove) {
+        renderInfiniteLove2DScale(infiniteLoveScaleIndex);
+        startGalaxy2DAnimation();
+      }
+      updateWorldsMenuHighlight();
+    }
+
+    function updateWorldsMenuHighlight() {
+      const mCard = document.getElementById('card-world-museum');
+      const eCard = document.getElementById('card-world-evertide');
+      const kCard = document.getElementById('card-world-kittyletter');
+      const iCard = document.getElementById('card-world-infinitelove');
+      if (mCard) mCard.classList.toggle('world-card-active', museumState.activeWorld === 'museum');
+      if (eCard) eCard.classList.toggle('world-card-active', museumState.activeWorld === 'evertide');
+      if (kCard) kCard.classList.toggle('world-card-active', museumState.activeWorld === 'kittyletter');
+      if (iCard) iCard.classList.toggle('world-card-active', museumState.activeWorld === 'infinitelove');
+    }
+
+    function syncInfiniteLoveInputsToState() {
+      museumState.infiniteLove.nameOne = document.getElementById('il-name-one').value.trim() || "Kamu";
+      museumState.infiniteLove.nameTwo = document.getElementById('il-name-two').value.trim() || "Aku";
+      museumState.infiniteLove.title = document.getElementById('il-title').value.trim() || "Cinta yang Tak Pernah Berujung";
+      museumState.infiniteLove.message = document.getElementById('il-message').value.trim();
+      museumState.infiniteLove.vowReply = document.getElementById('il-vow-reply').value.trim() || "∞ Janji terkunci di ruang cinta kita selamanya.";
+    }
+
+    function openInfiniteLoveModal() {
+      syncInfiniteLoveInputsToState();
+      const il = museumState.infiniteLove;
+      document.getElementById('il-modal-couple').textContent = `${il.nameOne} ∞ ${il.nameTwo}`;
+      document.getElementById('il-modal-title').textContent = il.title;
+      document.getElementById('il-modal-body').textContent = il.message;
+      const resp = document.getElementById('il-vow-response');
+      resp.classList.add('hidden');
+      resp.textContent = '';
+
+      const modal = document.getElementById('infinitelove-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInfiniteLoveModal() {
+      const modal = document.getElementById('infinitelove-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyInfiniteLoveSettingsAndEnter() {
+      syncInfiniteLoveInputsToState();
+      buildInfiniteLoveWorld();
+      document.getElementById('worlds-menu-modal').classList.add('hidden');
+      document.getElementById('worlds-menu-modal').classList.remove('flex');
+      switchWorld('infinitelove');
+      renderInfiniteLove2DScale(0);
+      showToast("Galaksi & skala planet Infinite Love aktif!");
+    }
+
+    function syncKittyLetterInputsToState() {
+      museumState.kittyLetter.toName = document.getElementById('kl-to-name').value.trim() || "Sayangku";
+      museumState.kittyLetter.fromName = document.getElementById('kl-from-name').value.trim() || "Si Kucing Manja";
+      museumState.kittyLetter.subject = document.getElementById('kl-subject').value.trim() || "Meow! Ada Surat Khusus Untukmu";
+      museumState.kittyLetter.letterBody = document.getElementById('kl-letter-body').value.trim();
+      museumState.kittyLetter.sweetNote = document.getElementById('kl-sweet-note').value.trim() || "Peluk hangat & meow sayang buat kamu hari ini!";
+    }
+
+    function openKittyLetterModal() {
+      syncKittyLetterInputsToState();
+      const kl = museumState.kittyLetter;
+      document.getElementById('kl-modal-subject').textContent = kl.subject;
+      document.getElementById('kl-modal-greeting').textContent = `Untuk ${kl.toName},`;
+      document.getElementById('kl-modal-body').textContent = kl.letterBody;
+      document.getElementById('kl-modal-sign').textContent = `— ${kl.fromName}`;
+      const resp = document.getElementById('kl-sweet-response');
+      resp.classList.add('hidden');
+      resp.textContent = '';
+
+      const modal = document.getElementById('kittyletter-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeKittyLetterModal() {
+      const modal = document.getElementById('kittyletter-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyKittyLetterSettingsAndEnter() {
+      syncKittyLetterInputsToState();
+      buildKittyLetterWorld();
+      document.getElementById('worlds-menu-modal').classList.add('hidden');
+      document.getElementById('worlds-menu-modal').classList.remove('flex');
+      switchWorld('kittyletter');
+      showToast("Kitty Letter siap dibuka!");
+    }
+
+    function openEverTideLetterModal() {
+      const et = museumState.everTide;
+      document.getElementById('et-modal-greeting').textContent = `Untuk ${et.theirName || "Sayang"},`;
+      document.getElementById('et-modal-body').textContent = et.letterBody;
+      document.getElementById('et-modal-sign').textContent = `— ${et.yourName || "Aku"}`;
+      document.getElementById('et-modal-question').textContent = et.question;
+      document.getElementById('et-answer-buttons').classList.remove('hidden');
+      const respEl = document.getElementById('et-answer-response');
+      respEl.classList.add('hidden');
+      respEl.textContent = '';
+
+      const modal = document.getElementById('evertide-letter-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeEverTideLetterModal() {
+      const modal = document.getElementById('evertide-letter-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function applyEverTideSettingsAndEnter() {
+      museumState.everTide.theirName = document.getElementById('et-their-name').value.trim() || "Sayang";
+      museumState.everTide.yourName = document.getElementById('et-your-name').value.trim() || "Aku";
+      museumState.everTide.bannerText = document.getElementById('et-banner-text').value.trim() || "Will you walk every tide with me?";
+      museumState.everTide.letterBody = document.getElementById('et-letter-body').value.trim();
+      museumState.everTide.question = document.getElementById('et-question').value.trim() || "Maukah kamu selalu bersamaku?";
+      museumState.everTide.afterYes = document.getElementById('et-after-yes').value.trim() || "Selamanya bersama.";
+
+      buildEverTideWorld();
+      document.getElementById('worlds-menu-modal').classList.add('hidden');
+      document.getElementById('worlds-menu-modal').classList.remove('flex');
+      switchWorld('evertide');
+      forcePlaneFlyby = true;
+      planeProgress = 0;
+      showToast("Ever Tide diperbarui & pesawat melintas!");
+    }
+
+    // 7. Build 8 Ornate Gold-Framed Paintings (Dispose old GPU textures before recreating)
+    function buildArtworkFrames() {
+      frameMeshes.forEach(item => {
+        if (item.artMat && item.artMat.map) {
+          item.artMat.map.dispose();
+        }
+        if (item.artMat) {
+          item.artMat.dispose();
+        }
+        scene.remove(item.group);
+      });
+      frameMeshes = [];
+
+      // Placements: 3 on Left Wall, 3 on Right Wall, 2 Hero Pieces on Back Wall
+      const placements = [
+        // Left wall (facing +X)
+        { pos: [-7.65, 2.75, 10], rotY: Math.PI / 2, camOffset: [3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        { pos: [-7.65, 2.75, 0],  rotY: Math.PI / 2, camOffset: [3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        { pos: [-7.65, 2.75, -10],rotY: Math.PI / 2, camOffset: [3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        // Right wall (facing -X)
+        { pos: [7.65, 2.75, 10],  rotY: -Math.PI / 2, camOffset: [-3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        { pos: [7.65, 2.75, 0],   rotY: -Math.PI / 2, camOffset: [-3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        { pos: [7.65, 2.75, -10], rotY: -Math.PI / 2, camOffset: [-3.8, -0.35, 0], lookOffset: [0, 0, 0] },
+        // Back wall Hero Frames (facing +Z)
+        { pos: [-2.8, 2.65, -18.65], rotY: 0, camOffset: [0, -0.25, 4.0], lookOffset: [0, 0, 0] },
+        { pos: [2.8, 2.65, -18.65],  rotY: 0, camOffset: [0, -0.25, 4.0], lookOffset: [0, 0, 0] }
+      ];
+
+      const innerMatteMat = new THREE.MeshStandardMaterial({
+        color: 0xfaf5eb,
+        roughness: 0.9
+      });
+
+      const frameGeom = new THREE.BoxGeometry(2.5, 3.1, 0.14);
+      const matteGeom = new THREE.PlaneGeometry(2.22, 2.82);
+      const artGeom = new THREE.PlaneGeometry(2.04, 2.64);
+      const lampGeom = new THREE.CylinderGeometry(0.035, 0.035, 1.1, 8);
+
+      placements.forEach((p, index) => {
+        const memory = museumState.memories[index];
+        const group = new THREE.Group();
+        group.position.set(p.pos[0], p.pos[1], p.pos[2]);
+        group.rotation.y = p.rotY;
+
+        // Outer Ornate Gold Frame Box
+        const outerFrame = new THREE.Mesh(frameGeom, sharedGoldMat);
+        group.add(outerFrame);
+
+        // Cream Passe-Partout Matte Border
+        const matte = new THREE.Mesh(matteGeom, innerMatteMat);
+        matte.position.z = 0.075;
+        group.add(matte);
+
+        // Artwork Canvas Plane
+        const tex = memory.customImage
+          ? new THREE.TextureLoader().load(memory.customImage, t => {
+              t.encoding = THREE.sRGBEncoding;
+              t.anisotropy = 1;
+              t.needsUpdate = true;
+            })
+          : createArtworkCanvasTexture(memory);
+
+        const artMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.5,
+          metalness: 0.04
+        });
+
+        const artPlane = new THREE.Mesh(artGeom, artMat);
+        artPlane.position.z = 0.082;
+        artPlane.userData = { artworkIndex: index };
+        outerFrame.userData = { artworkIndex: index };
+        group.add(artPlane);
+
+        // Gallery Picture Lamp Bar above Frame (visual accent without extra GPU spotlight)
+        const lampBar = new THREE.Mesh(lampGeom, sharedGoldMat);
+        lampBar.rotation.z = Math.PI / 2;
+        lampBar.position.set(0, 1.77, 0.28);
+        group.add(lampBar);
+
+        scene.add(group);
+
+        frameMeshes.push({
+          index,
+          group,
+          artPlane,
+          artMat,
+          worldPos: new THREE.Vector3(p.pos[0], p.pos[1], p.pos[2]),
+          viewPos: new THREE.Vector3(
+            p.pos[0] + p.camOffset[0],
+            p.pos[1] + p.camOffset[1],
+            p.pos[2] + p.camOffset[2]
+          )
+        });
+      });
+    }
+
+    // 8. Museum Velvet Benches & Indoor Olive/Fern Planters
+    function buildCenterpieceAndDecor() {
+      const cushionGeom = new THREE.BoxGeometry(1.3, 0.22, 2.8);
+      const baseGeom = new THREE.BoxGeometry(1.15, 0.1, 2.65);
+      const legGeom = new THREE.BoxGeometry(0.12, 0.52, 0.12);
+
+      // Two Classic Museum Benches along the center aisle
+      [-6, 6].forEach(z => {
+        const bench = new THREE.Group();
+        bench.position.set(0, 0, z);
+
+        const cushion = new THREE.Mesh(cushionGeom, sharedVelvetMat);
+        cushion.position.y = 0.68;
+        bench.add(cushion);
+
+        const baseFrame = new THREE.Mesh(baseGeom, sharedGoldMat);
+        baseFrame.position.y = 0.54;
+        bench.add(baseFrame);
+
+        [[-0.48, -1.1], [0.48, -1.1], [-0.48, 1.1], [0.48, 1.1]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(legGeom, sharedWoodMat);
+          leg.position.set(lx, 0.26, lz);
+          bench.add(leg);
+        });
+
+        scene.add(bench);
+      });
+
+      // Decorative Corner Planters
+      const potMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.45, metalness: 0.25 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d4a36, roughness: 0.72 });
+      const potGeom = new THREE.CylinderGeometry(0.45, 0.34, 0.75, 12);
+      const rimGeom = new THREE.TorusGeometry(0.45, 0.03, 8, 16);
+      const foliageGeom = new THREE.DodecahedronGeometry(0.65, 0);
+
+      [[-6.5, -17.2], [6.5, -17.2], [-6.5, 16.5], [6.5, 16.5]].forEach(([px, pz]) => {
+        const planter = new THREE.Group();
+        planter.position.set(px, 0, pz);
+
+        const pot = new THREE.Mesh(potGeom, potMat);
+        pot.position.y = 0.375;
+        planter.add(pot);
+
+        const rim = new THREE.Mesh(rimGeom, sharedGoldMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.75;
+        planter.add(rim);
+
+        // Stylized spherical botanical foliage
+        const foliage = new THREE.Mesh(foliageGeom, leafMat);
+        foliage.position.y = 1.25;
+        planter.add(foliage);
+
+        scene.add(planter);
+      });
+    }
+
+    // 9. Floating Golden Dust Motes in Sunlight (Lightweight particle count)
+    function buildGoldenDust() {
+      const count = 110;
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(count * 3);
+
+      for (let i = 0; i < count; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 14;
+        positions[i * 3 + 1] = 0.4 + Math.random() * 6.5;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 34;
+      }
+
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xfde68a,
+        size: 0.055,
+        transparent: true,
+        opacity: 0.65
+      });
+
+      dustParticles = new THREE.Points(geo, mat);
+      scene.add(dustParticles);
+    }
+
+    // 10. Camera Focusing & Navigation Helpers
+    function focusArtwork(index) {
+      if (index < 0 || index >= frameMeshes.length) {
+        resetToOverview();
+        return;
+      }
+
+      museumState.activeIndex = index;
+      const targetFrame = frameMeshes[index];
+
+      camRig.targetPos.copy(targetFrame.viewPos);
+
+      // Compute yaw & pitch looking directly at artwork center
+      const dx = targetFrame.worldPos.x - targetFrame.viewPos.x;
+      const dy = targetFrame.worldPos.y - targetFrame.viewPos.y;
+      const dz = targetFrame.worldPos.z - targetFrame.viewPos.z;
+      const horizDist = Math.sqrt(dx * dx + dz * dz);
+
+      camRig.targetYaw = Math.atan2(-dx, -dz);
+      camRig.targetPitch = Math.atan2(dy, horizDist);
+
+      updateArtworkHUD(index);
+      updateBottomPills();
+    }
+
+    function resetToOverview() {
+      museumState.activeIndex = -1;
+      camRig.targetPos.set(0, 2.35, 14.5);
+      camRig.targetYaw = 0;
+      camRig.targetPitch = 0.02;
+
+      const card = document.getElementById('artwork-card');
+      card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+      updateBottomPills();
+    }
+
+    function updateArtworkHUD(index) {
+      const mem = museumState.memories[index];
+      document.getElementById('art-badge').textContent = `Karya #0${index + 1} • ${mem.date}`;
+      document.getElementById('art-title').textContent = mem.title;
+      document.getElementById('art-story').textContent = mem.story;
+      document.getElementById('art-counter').textContent = `${index + 1} / ${museumState.memories.length}`;
+
+      const card = document.getElementById('artwork-card');
+      card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
+    }
+
+    // 11. Auto Tour Controller
+    let autoTourTimer = null;
+    function toggleAutoTour() {
+      museumState.autoTour = !museumState.autoTour;
+      const dot = document.getElementById('autotour-dot');
+      if (museumState.autoTour) {
+        dot.classList.remove('bg-stone-400');
+        dot.classList.add('bg-amber-400', 'animate-ping');
+        showToast("Auto Tour dimulai — menikmati setiap kenangan");
+        let nextIdx = museumState.activeIndex + 1;
+        if (nextIdx >= frameMeshes.length) nextIdx = 0;
+        focusArtwork(nextIdx);
+
+        autoTourTimer = setInterval(() => {
+          if (!museumState.autoTour) return;
+          const next = (museumState.activeIndex + 1) % frameMeshes.length;
+          focusArtwork(next);
+        }, 5200);
+      } else {
+        stopAutoTour();
+        showToast("Auto Tour dihentikan");
+      }
+    }
+
+    function stopAutoTour() {
+      museumState.autoTour = false;
+      const dot = document.getElementById('autotour-dot');
+      dot.classList.add('bg-stone-400');
+      dot.classList.remove('bg-amber-400', 'animate-ping');
+      if (autoTourTimer) {
+        clearInterval(autoTourTimer);
+        autoTourTimer = null;
+      }
+    }
+
+    // 12. Mouse, Touch, Keyboard & UI Event Listeners
+    function setupControls() {
+      const dom = renderer.domElement;
+
+      // Pointer Down
+      dom.addEventListener('pointerdown', (e) => {
+        camRig.isDragging = true;
+        camRig.dragMoved = false;
+        camRig.dragStartX = e.clientX;
+        camRig.dragStartY = e.clientY;
+      });
+
+      // Pointer Move (Look around)
+      window.addEventListener('pointermove', (e) => {
+        if (!camRig.isDragging) return;
+        const dx = e.clientX - camRig.dragStartX;
+        const dy = e.clientY - camRig.dragStartY;
+
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          camRig.dragMoved = true;
+          if (museumState.autoTour) stopAutoTour();
+        }
+
+        camRig.dragStartX = e.clientX;
+        camRig.dragStartY = e.clientY;
+
+        const sensitivity = 0.0032;
+        camRig.targetYaw += dx * sensitivity;
+        camRig.targetPitch = Math.max(-0.55, Math.min(0.65, camRig.targetPitch + dy * sensitivity));
+      });
+
+      // Pointer Up (Raycast click on painting if not dragged)
+      window.addEventListener('pointerup', (e) => {
+        if (camRig.isDragging && !camRig.dragMoved) {
+          handleCanvasTap(e.clientX, e.clientY);
+        }
+        camRig.isDragging = false;
+      });
+
+      // Mouse Wheel forward/backward walk (or cosmic scale zoom in Infinite Love)
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (museumState.activeWorld === 'infinitelove') {
+          const stepIdx = e.deltaY > 0 ? infiniteLoveScaleIndex + 1 : infiniteLoveScaleIndex - 1;
+          renderInfiniteLove2DScale(stepIdx);
+          return;
+        }
+        if (museumState.autoTour) stopAutoTour();
+        const step = e.deltaY * 0.008;
+        moveCameraRelative(0, step);
+      }, { passive: false });
+
+      // Keyboard WASD / Arrow Keys
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') camRig.keys.forward = true;
+        if (k === 's' || e.key === 'ArrowDown') camRig.keys.backward = true;
+        if (k === 'a' || e.key === 'ArrowLeft') camRig.keys.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') camRig.keys.right = true;
+        if (e.key === 'Escape') resetToOverview();
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') camRig.keys.forward = false;
+        if (k === 's' || e.key === 'ArrowDown') camRig.keys.backward = false;
+        if (k === 'a' || e.key === 'ArrowLeft') camRig.keys.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') camRig.keys.right = false;
+      });
+
+      // On-screen D-Pad buttons
+      document.querySelectorAll('.move-btn').forEach(btn => {
+        const dir = btn.getAttribute('data-move');
+        const startMove = (e) => {
+          e.preventDefault();
+          if (museumState.autoTour) stopAutoTour();
+          camRig.keys[dir] = true;
+        };
+        const endMove = () => { camRig.keys[dir] = false; };
+        btn.addEventListener('pointerdown', startMove);
+        btn.addEventListener('pointerup', endMove);
+        btn.addEventListener('pointerleave', endMove);
+      });
+
+      // Window Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      });
+
+      // Pause rendering when tab/app is hidden to save CPU/GPU and prevent lag spikes
+      document.addEventListener('visibilitychange', () => {
+        isPageVisible = !document.hidden;
+        if (isPageVisible && clock) {
+          clock.getDelta();
+        }
+      });
+
+      // Welcome Screen Enter Button
+      document.getElementById('enter-museum-btn').addEventListener('click', () => {
+        const overlay = document.getElementById('welcome-overlay');
+        overlay.classList.add('opacity-0', 'pointer-events-none');
+        setTimeout(() => overlay.style.display = 'none', 700);
+        // Gentle cinematic glide into the museum
+        camRig.targetPos.set(0, 2.35, 11.5);
+        showToast("Ketuk lukisan mana saja untuk melihat kisahnya");
+      });
+
+      // Top HUD Buttons
+      document.getElementById('btn-audio').addEventListener('click', () => {
+        const playing = musicEngine.toggle();
+        document.getElementById('icon-audio-off').classList.toggle('hidden', playing);
+        document.getElementById('icon-audio-on').classList.toggle('hidden', !playing);
+        showToast(playing ? "Musik piano galeri dinyalakan" : "Musik dimatikan");
+      });
+
+      document.getElementById('btn-theme').addEventListener('click', () => {
+        museumState.themeWarm = !museumState.themeWarm;
+        if (museumState.themeWarm) {
+          scene.background.setHex(0x16120e);
+          scene.fog.color.setHex(0x16120e);
+          wallMaterials.forEach(m => m.color.setHex(0x26201b));
+          ambientLight.color.setHex(0xfff1dc);
+          document.getElementById('theme-label').textContent = "Hangat";
+          showToast("Suasana Klasik Hangat");
+        } else {
+          scene.background.setHex(0xd8d2c7);
+          scene.fog.color.setHex(0xd8d2c7);
+          wallMaterials.forEach(m => m.color.setHex(0xf3efe6));
+          ambientLight.color.setHex(0xffffff);
+          document.getElementById('theme-label').textContent = "Terang";
+          showToast("Suasana Galeri Siang Terang");
+        }
+      });
+
+      // Artwork Card Controls
+      document.getElementById('btn-close-artwork').addEventListener('click', () => {
+        stopAutoTour();
+        resetToOverview();
+      });
+      document.getElementById('btn-prev-art').addEventListener('click', () => {
+        stopAutoTour();
+        const prev = (museumState.activeIndex - 1 + frameMeshes.length) % frameMeshes.length;
+        focusArtwork(prev);
+      });
+      document.getElementById('btn-next-art').addEventListener('click', () => {
+        stopAutoTour();
+        const next = (museumState.activeIndex + 1) % frameMeshes.length;
+        focusArtwork(next);
+      });
+
+      // Bottom Bar Controls
+      document.getElementById('btn-overview').addEventListener('click', () => {
+        stopAutoTour();
+        resetToOverview();
+      });
+      document.getElementById('btn-autotour').addEventListener('click', toggleAutoTour);
+
+      // Customizer Modal Controls
+      document.getElementById('btn-customize').addEventListener('click', openCustomizerModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeCustomizerModal);
+      document.getElementById('btn-save-gallery').addEventListener('click', saveCustomization);
+      document.getElementById('btn-reset-gallery').addEventListener('click', () => {
+        museumState.name = "OUR MUSEUM";
+        museumState.subtitle = "Koleksi Kenangan Abadi";
+        museumState.memories = JSON.parse(JSON.stringify(DEFAULT_MEMORIES));
+        openCustomizerModal();
+        showToast("Data direset ke bawaan");
+      });
+    }
+
+    function handleCanvasTap(clientX, clientY) {
+      mouse.x = (clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const targets = frameMeshes.map(f => f.artPlane);
+      const hits = raycaster.intersectObjects(targets, false);
+
+      if (hits.length > 0) {
+        const idx = hits[0].object.userData.artworkIndex;
+        if (typeof idx === 'number') {
+          stopAutoTour();
+          focusArtwork(idx);
+        }
+      }
+    }
+
+    function moveCameraRelative(strafe, forward) {
+      const sin = Math.sin(camRig.targetYaw);
+      const cos = Math.cos(camRig.targetYaw);
+
+      camRig.targetPos.x += (-sin * forward) + (cos * strafe);
+      camRig.targetPos.z += (-cos * forward) + (-sin * strafe);
+
+      // Keep camera safely inside museum room bounds
+      camRig.targetPos.x = Math.max(-5.6, Math.min(5.6, camRig.targetPos.x));
+      camRig.targetPos.z = Math.max(-15.5, Math.min(16.8, camRig.targetPos.z));
+    }
+
+    // Bind Worlds Menu & Ever Tide Controls
+    const bindClick = (id, fn) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('click', fn);
+    };
+
+    bindClick('btn-worlds-menu', () => {
+      updateWorldsMenuHighlight();
+      const modal = document.getElementById('worlds-menu-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    });
+
+    bindClick('btn-close-worlds-menu', () => {
+      const modal = document.getElementById('worlds-menu-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    });
+
+    bindClick('btn-select-museum', () => {
+      const modal = document.getElementById('worlds-menu-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      switchWorld('museum');
+      showToast("Masuk ke Our Museum");
+    });
+
+    bindClick('btn-select-evertide', () => {
+      applyEverTideSettingsAndEnter();
+    });
+
+    bindClick('btn-select-kittyletter', () => {
+      applyKittyLetterSettingsAndEnter();
+    });
+
+    bindClick('btn-select-infinitelove', () => {
+      applyInfiniteLoveSettingsAndEnter();
+    });
+
+    bindClick('btn-apply-infinitelove', () => {
+      applyInfiniteLoveSettingsAndEnter();
+    });
+
+    bindClick('btn-open-il-from-menu', () => {
+      const modal = document.getElementById('worlds-menu-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      switchWorld('infinitelove');
+      openInfiniteLoveModal();
+    });
+
+    bindClick('btn-il-open-card', openInfiniteLoveModal);
+    bindClick('btn-close-il-modal', closeInfiniteLoveModal);
+    bindClick('btn-il-close-done', closeInfiniteLoveModal);
+    bindClick('btn-il-forever', () => {
+      const resp = document.getElementById('il-vow-response');
+      if (resp) {
+        resp.textContent = museumState.infiniteLove.vowReply;
+        resp.classList.remove('hidden');
+      }
+      showToast("Cinta ∞ abadi selamanya!");
+    });
+    bindClick('btn-il-prev-scale', () => {
+      renderInfiniteLove2DScale(infiniteLoveScaleIndex - 1);
+    });
+    bindClick('btn-il-next-scale', () => {
+      renderInfiniteLove2DScale(infiniteLoveScaleIndex + 1);
+    });
+    const ilSlider = document.getElementById('il-zoom-slider');
+    if (ilSlider) {
+      ilSlider.addEventListener('input', (e) => {
+        renderInfiniteLove2DScale(parseInt(e.target.value, 10));
+      });
+    }
+
+    bindClick('btn-open-kl-from-menu', () => {
+      const modal = document.getElementById('worlds-menu-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      switchWorld('kittyletter');
+      openKittyLetterModal();
+    });
+
+    bindClick('btn-kl-open-letter', openKittyLetterModal);
+    bindClick('btn-close-kl-modal', closeKittyLetterModal);
+    bindClick('btn-kl-close-done', closeKittyLetterModal);
+    bindClick('btn-kl-purr', () => {
+      const resp = document.getElementById('kl-sweet-response');
+      if (resp) {
+        resp.textContent = museumState.kittyLetter.sweetNote;
+        resp.classList.remove('hidden');
+      }
+      showToast("Meow! Hati & pelukan terkirim");
+    });
+    bindClick('btn-kl-focus-cat', () => {
+      if (!kittyLetterGroup) buildKittyLetterWorld();
+      camRig.targetPos.set(0, 1.9, 1.5);
+      camRig.targetYaw = 0;
+      camRig.targetPitch = -0.02;
+      showToast("Menyapa si Kucing Manja");
+    });
+    bindClick('btn-kl-focus-envelope', () => {
+      if (!kittyLetterGroup) buildKittyLetterWorld();
+      camRig.targetPos.set(0, 1.55, 2.2);
+      camRig.targetYaw = 0;
+      camRig.targetPitch = -0.06;
+      openKittyLetterModal();
+    });
+
+    bindClick('btn-apply-evertide', () => {
+      applyEverTideSettingsAndEnter();
+    });
+
+    bindClick('btn-trigger-plane', () => {
+      if (!everTideGroup) buildEverTideWorld();
+      forcePlaneFlyby = true;
+      planeProgress = 0;
+      showToast("Pesawat spanduk melintas di langit senja!");
+    });
+
+    const etSongInput = document.getElementById('et-song-input');
+    if (etSongInput) {
+      etSongInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (museumState.everTide.customSongUrl) {
+          URL.revokeObjectURL(museumState.everTide.customSongUrl);
+        }
+        const url = URL.createObjectURL(file);
+        museumState.everTide.customSongUrl = url;
+        const songNameEl = document.getElementById('et-song-name');
+        if (songNameEl) songNameEl.textContent = file.name;
+
+        if (!customAudioEl) {
+          customAudioEl = new Audio();
+          customAudioEl.loop = true;
+        }
+        customAudioEl.src = url;
+        musicEngine.stop();
+        customAudioEl.play().catch(() => {});
+        const audioOff = document.getElementById('icon-audio-off');
+        const audioOn = document.getElementById('icon-audio-on');
+        if (audioOff) audioOff.classList.add('hidden');
+        if (audioOn) audioOn.classList.remove('hidden');
+        showToast(`Lagu "${file.name}" siap diputar`);
+      });
+    }
+
+    bindClick('btn-et-open-letter', openEverTideLetterModal);
+    bindClick('btn-close-et-letter', closeEverTideLetterModal);
+    bindClick('btn-et-call-plane', () => {
+      if (!everTideGroup) buildEverTideWorld();
+      forcePlaneFlyby = true;
+      planeProgress = 0;
+      showToast("Pesawat spanduk terbang melintasi langit!");
+    });
+    bindClick('btn-et-sand-view', () => {
+      if (!everTideGroup) buildEverTideWorld();
+      camRig.targetPos.set(0, 2.5, 8.8);
+      camRig.targetYaw = 0;
+      camRig.targetPitch = -0.28;
+      showToast(`Menampilkan nama "${museumState.everTide.theirName}" di pasir`);
+    });
+    bindClick('btn-et-yes', () => {
+      const ansBtns = document.getElementById('et-answer-buttons');
+      if (ansBtns) ansBtns.classList.add('hidden');
+      const resp = document.getElementById('et-answer-response');
+      if (resp) {
+        resp.textContent = museumState.everTide.afterYes || "Selamanya bersama.";
+        resp.classList.remove('hidden');
+      }
+      forcePlaneFlyby = true;
+      planeProgress = 0;
+    });
+    bindClick('btn-et-no', () => {
+      const resp = document.getElementById('et-answer-response');
+      if (resp) {
+        resp.textContent = "Ombak akan selalu menunggu hingga kamu siap.";
+        resp.classList.remove('hidden');
+      }
+    });
+
+    // 13. Bottom Quick Navigation Pills
+    function renderBottomPills() {
+      const container = document.getElementById('artwork-pills');
+      if (!container) return;
+      container.innerHTML = '';
+
+      museumState.memories.forEach((mem, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'art-pill px-2.5 py-1.5 rounded-xl text-xs text-stone-300 hover:bg-white/15 transition shrink-0 cursor-pointer';
+        btn.textContent = `#0${idx + 1}`;
+        btn.title = mem.title;
+        btn.addEventListener('click', () => {
+          stopAutoTour();
+          focusArtwork(idx);
+        });
+        container.appendChild(btn);
+      });
+      updateBottomPills();
+    }
+
+    function updateBottomPills() {
+      const overviewBtn = document.getElementById('btn-overview');
+      if (museumState.activeIndex === -1) {
+        overviewBtn.classList.add('bg-amber-500', 'text-stone-950');
+        overviewBtn.classList.remove('text-stone-300', 'hover:bg-white/10');
+      } else {
+        overviewBtn.classList.remove('bg-amber-500', 'text-stone-950');
+        overviewBtn.classList.add('text-stone-300', 'hover:bg-white/10');
+      }
+
+      document.querySelectorAll('.art-pill').forEach((pill, idx) => {
+        if (idx === museumState.activeIndex) {
+          pill.classList.add('bg-amber-500', 'text-stone-950', 'font-semibold');
+          pill.classList.remove('text-stone-300', 'hover:bg-white/15');
+        } else {
+          pill.classList.remove('bg-amber-500', 'text-stone-950', 'font-semibold');
+          pill.classList.add('text-stone-300', 'hover:bg-white/15');
+        }
+      });
+    }
+
+    // 14. Customizer Modal Logic (Upload Own Photos & Edit Memories)
+    function openCustomizerModal() {
+      stopAutoTour();
+      document.getElementById('input-museum-name').value = museumState.name;
+      document.getElementById('input-museum-sub').value = museumState.subtitle;
+
+      const list = document.getElementById('customizer-frames-list');
+      list.innerHTML = '';
+
+      museumState.memories.forEach((mem, idx) => {
+        const card = document.createElement('div');
+        card.className = 'bg-white/5 rounded-2xl p-3.5 border border-white/10 space-y-2.5';
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-300">Bingkai #0${idx + 1}</span>
+            <label class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/30 text-[11px] text-amber-200 cursor-pointer transition">
+              Pilih Foto
+              <input type="file" accept="image/*" data-idx="${idx}" class="file-upload-input hidden" />
+            </label>
+          </div>
+          <p id="upload-status-${idx}" class="text-[11px] text-emerald-300 ${mem.customImage ? '' : 'hidden'}">
+            ${mem.customImage ? '✓ Foto kustom terpasang' : ''}
+          </p>
+          <input type="text" data-idx="${idx}" data-field="title" value="${mem.title.replace(/"/g, '&quot;')}" placeholder="Judul kenangan" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-amber-50 focus:outline-none focus:border-amber-400" />
+          <input type="text" data-idx="${idx}" data-field="date" value="${mem.date.replace(/"/g, '&quot;')}" placeholder="Tanggal" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-stone-200 focus:outline-none focus:border-amber-400" />
+          <textarea rows="2" data-idx="${idx}" data-field="story" placeholder="Cerita kenangan" class="w-full px-3 py-1.5 rounded-xl bg-black/40 border border-white/15 text-xs text-stone-300 focus:outline-none focus:border-amber-400 resize-none">${mem.story}</textarea>
+        `;
+        list.appendChild(card);
+      });
+
+      // Handle image uploads with automatic compression for smooth 3D rendering
+      document.querySelectorAll('.file-upload-input').forEach(input => {
+        input.addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          const idx = parseInt(e.target.getAttribute('data-idx'), 10);
+          if (!file) return;
+          const statusEl = document.getElementById(`upload-status-${idx}`);
+          if (statusEl) {
+            statusEl.textContent = "Mengompresi foto...";
+            statusEl.classList.remove('hidden');
+          }
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            const compressed = await compressImageDataUrl(ev.target.result, 640, 0.82);
+            museumState.memories[idx].customImage = compressed;
+            if (statusEl) {
+              statusEl.textContent = "✓ Foto kustom siap dipasang";
+              statusEl.classList.remove('hidden');
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      const modal = document.getElementById('customize-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCustomizerModal() {
+      const modal = document.getElementById('customize-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveCustomization() {
+      const newName = document.getElementById('input-museum-name').value.trim() || "OUR MUSEUM";
+      const newSub = document.getElementById('input-museum-sub').value.trim() || "Koleksi Kenangan Abadi";
+
+      museumState.name = newName;
+      museumState.subtitle = newSub;
+
+      // Update text inputs from customizer
+      document.querySelectorAll('#customizer-frames-list [data-field]').forEach(el => {
+        const idx = parseInt(el.getAttribute('data-idx'), 10);
+        const field = el.getAttribute('data-field');
+        museumState.memories[idx][field] = el.value.trim();
+      });
+
+      // Update HUD titles
+      document.getElementById('hud-museum-title').textContent = museumState.name;
+      document.getElementById('hud-museum-curator').textContent = museumState.subtitle;
+      document.getElementById('welcome-title').textContent = museumState.name;
+
+      // Update 3D Wall Banner Texture
+      if (bannerMesh) {
+        bannerMesh.material.map.dispose();
+        bannerMesh.material.map = createBannerTexture(museumState.name, museumState.subtitle);
+        bannerMesh.material.needsUpdate = true;
+      }
+
+      // Rebuild 3D Artwork Frames with new photos/titles
+      buildArtworkFrames();
+      renderBottomPills();
+
+      if (museumState.activeIndex !== -1) {
+        updateArtworkHUD(museumState.activeIndex);
+      }
+
+      closeCustomizerModal();
+      showToast("Galeri 3D berhasil diperbarui!");
+    }
+
+    // 15. Main Animation Loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (!clock || !isPageVisible) return;
+      const delta = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.getElapsedTime();
+
+      // Handle continuous keyboard / D-pad movement
+      const moveSpeed = 5.4 * delta;
+      if (camRig.keys.forward) moveCameraRelative(0, moveSpeed);
+      if (camRig.keys.backward) moveCameraRelative(0, -moveSpeed);
+      if (camRig.keys.left) moveCameraRelative(-moveSpeed, 0);
+      if (camRig.keys.right) moveCameraRelative(moveSpeed, 0);
+
+      // Smooth damped camera position & rotation interpolation
+      const lerpFactor = 1 - Math.pow(0.0018, delta);
+      camRig.pos.lerp(camRig.targetPos, lerpFactor);
+      camRig.yaw += (camRig.targetYaw - camRig.yaw) * lerpFactor;
+      camRig.pitch += (camRig.targetPitch - camRig.pitch) * lerpFactor;
+
+      // Subtle breathing / floating idle motion
+      const breatheY = Math.sin(elapsed * 1.4) * 0.018;
+      camera.position.set(camRig.pos.x, camRig.pos.y + breatheY, camRig.pos.z);
+
+      euler.set(camRig.pitch, camRig.yaw, 0);
+      camera.quaternion.setFromEuler(euler);
+
+      // Gentle golden dust motes drift
+      if (dustParticles) {
+        dustParticles.rotation.y = elapsed * 0.025;
+        dustParticles.position.y = Math.sin(elapsed * 0.6) * 0.15;
+      }
+
+      // Animate Ever Tide sky plane & gentle ocean ripple when active
+      if (museumState.activeWorld === "evertide" && everTideGroup && everTideGroup.visible) {
+        if (planeRig) {
+          const speed = forcePlaneFlyby ? 0.16 : 0.055;
+          planeProgress = (planeProgress + speed * delta) % 1;
+          if (planeProgress > 0.96) forcePlaneFlyby = false;
+          const xPos = -24 + planeProgress * 48;
+          const yPos = 9.2 + Math.sin(planeProgress * Math.PI) * 1.4;
+          planeRig.position.set(xPos, yPos, -15);
+        }
+        if (waterMesh) {
+          waterMesh.position.y = -0.15 + Math.sin(elapsed * 1.5) * 0.025;
+        }
+      }
+
+      // Animate Kitty Letter character, envelope & floating hearts when active
+      if (museumState.activeWorld === "kittyletter" && kittyLetterGroup && kittyLetterGroup.visible) {
+        if (kittyCatRig) {
+          kittyCatRig.position.y = 0.26 + Math.abs(Math.sin(elapsed * 2.6)) * 0.06;
+          kittyCatRig.rotation.y = Math.sin(elapsed * 1.1) * 0.14;
+        }
+        if (kittyEnvelopeMesh) {
+          kittyEnvelopeMesh.position.y = 1.25 + Math.sin(elapsed * 2.0) * 0.08;
+          kittyEnvelopeMesh.rotation.y = Math.sin(elapsed * 1.4) * 0.18;
+        }
+        for (let i = 0; i < kittyHearts.length; i++) {
+          const h = kittyHearts[i];
+          const phase = h.userData.phase || 0;
+          h.position.y = (h.userData.baseY || 2) + Math.sin(elapsed * 1.8 + phase) * 0.14;
+          h.rotation.y = elapsed * 1.2 + phase;
+        }
+      }
+
+      // Animate Infinite Love 3D infinity curve, halo & orbiting hearts when active
+      if (museumState.activeWorld === "infinitelove" && infiniteLoveGroup && infiniteLoveGroup.visible) {
+        infinityBoost = Math.max(1, infinityBoost - delta * 1.4);
+        if (infinityLoopMesh) {
+          infinityLoopMesh.rotation.y = Math.sin(elapsed * 0.75 * infinityBoost) * 0.35;
+        }
+        if (infinityHaloMesh) {
+          infinityHaloMesh.rotation.z += delta * 0.45 * infinityBoost;
+        }
+        for (let i = 0; i < infinityOrbitHearts.length; i++) {
+          const oh = infinityOrbitHearts[i];
+          const ang = oh.userData.angle + elapsed * 0.65 * infinityBoost;
+          oh.position.x = Math.cos(ang) * oh.userData.radius;
+          oh.position.z = -2.5 + Math.sin(ang) * oh.userData.radius;
+        }
+      }
+
+      // Animate Infinite Love 2D galaxy & planet scale when active
+      if (museumState.activeWorld === "infinitelove") {
+        // Handled by lightweight 2D canvas loop for smooth performance
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Initialize everything on window load (with safe polling fallback if CDN is still loading)
+    function bootstrapGallery() {
+      if (typeof window.THREE === 'undefined') {
+        setTimeout(bootstrapGallery, 60);
+        return;
+      }
+      initThree();
+      renderBottomPills();
+      animate();
+    }
+
+    window.addEventListener('load', bootstrapGallery);
+  </script>
+</body>
+</html>
