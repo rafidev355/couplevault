@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#070a12">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>RafiAI Voice — Asisten Suara & Kontrol HP</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        ai: {
+                            bg: '#070a12',
+                            surface: '#0f1422',
+                            elevated: '#171f34',
+                            accent: '#6366f1',
+                            cyan: '#06b6d4'
+                        }
+                    },
+                    animation: {
+                        'orb-pulse': 'orbPulse 2.4s ease-in-out infinite',
+                        'wave-bar': 'waveBar 0.9s ease-in-out infinite',
+                        'pop-in': 'popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                    },
+                    keyframes: {
+                        orbPulse: {
+                            '0%, 100%': { transform: 'scale(1)', boxShadow: '0 0 30px rgba(99, 102, 241, 0.35)' },
+                            '50%': { transform: 'scale(1.06)', boxShadow: '0 0 55px rgba(6, 182, 212, 0.6)' }
+                        },
+                        waveBar: {
+                            '0%, 100%': { transform: 'scaleY(0.35)' },
+                            '50%': { transform: 'scaleY(1)' }
+                        },
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'translateY(8px) scale(0.97)' },
+                            '100%': { opacity: '1', transform: 'translateY(0) scale(1)' }
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #070a12;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        .glass-panel {
+            background: rgba(15, 20, 34, 0.84);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .voice-orb {
+            background: radial-gradient(circle at 30% 30%, #38bdf8 0%, #6366f1 55%, #312e81 100%);
+        }
+
+        .voice-orb.listening {
+            background: radial-gradient(circle at 30% 30%, #f43f5e 0%, #ec4899 55%, #881337 100%);
+            box-shadow: 0 0 60px rgba(244, 63, 94, 0.65) !important;
+        }
+
+        .voice-orb.speaking {
+            background: radial-gradient(circle at 30% 30%, #34d399 0%, #06b6d4 55%, #0f766e 100%);
+            box-shadow: 0 0 60px rgba(16, 185, 129, 0.6) !important;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-[100dvh] flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/45 via-ai-bg to-ai-bg">
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none px-4 w-full max-w-sm"></div>
+
+    <!-- Screen Flashlight Fallback Overlay (Jika kamera belakang tidak mendukung LED Torch) -->
+    <div id="screenTorchOverlay" class="hidden fixed inset-0 z-50 bg-white flex flex-col items-center justify-between p-8 text-slate-900">
+        <div class="mt-6 text-center">
+            <div class="w-16 h-16 rounded-full bg-amber-400/30 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="flashlight" class="w-8 h-8 text-amber-600"></i>
+            </div>
+            <h2 class="font-display font-extrabold text-2xl">Senter Layar Aktif</h2>
+            <p class="text-xs text-slate-600 mt-1">Kecerahan layar dimaksimalkan sebagai lampu senter darurat</p>
+        </div>
+        <button type="button" id="closeScreenTorchBtn" class="px-8 py-4 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow-2xl active:scale-95 transition">
+            Matikan Senter
+        </button>
+    </div>
+
+    <!-- Modal Izin Pengaturan Sistem HP -->
+    <div id="permissionsModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 border border-white/15 shadow-2xl animate-pop-in max-h-[90dvh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-white">Izin Pengaturan Sistem HP</h3>
+                        <p class="text-[11px] text-slate-400">Aktifkan akses perangkat keras untuk kontrol suara</p>
+                    </div>
+                </div>
+                <button type="button" id="closePermModalBtn" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5 mb-5">
+                <!-- Izin Mikrofon -->
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="mic" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white">Mikrofon (Voice AI)</div>
+                            <div id="permMicStatus" class="text-[11px] text-slate-400">Belum diizinkan</div>
+                        </div>
+                    </div>
+                    <button type="button" id="reqMicPermBtn" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shrink-0 transition">
+                        Izinkan
+                    </button>
+                </div>
+
+                <!-- Izin Kamera & Senter LED -->
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="flashlight" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white">Kamera & Senter HP</div>
+                            <div id="permCamStatus" class="text-[11px] text-slate-400">Untuk kontrol lampu flash</div>
+                        </div>
+                    </div>
+                    <button type="button" id="reqCamPermBtn" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold shrink-0 transition">
+                        Izinkan
+                    </button>
+                </div>
+
+                <!-- Izin Lokasi GPS -->
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="map-pin" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white">Lokasi & Navigasi</div>
+                            <div id="permGeoStatus" class="text-[11px] text-slate-400">Untuk buka rute Maps</div>
+                        </div>
+                    </div>
+                    <button type="button" id="reqGeoPermBtn" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shrink-0 transition">
+                        Izinkan
+                    </button>
+                </div>
+
+                <!-- Izin Notifikasi Sistem -->
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-pink-500/20 text-pink-300 flex items-center justify-center shrink-0">
+                            <i data-lucide="bell" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-white">Notifikasi Sistem</div>
+                            <div id="permNotifStatus" class="text-[11px] text-slate-400">Pengingat & status AI</div>
+                        </div>
+                    </div>
+                    <button type="button" id="reqNotifPermBtn" class="px-3 py-1.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-xs font-semibold text-white shrink-0 transition">
+                        Izinkan
+                    </button>
+                </div>
+            </div>
+
+            <button type="button" id="grantAllPermsBtn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-xs sm:text-sm shadow-lg transition">
+                Izinkan Semua Akses Sistem Sekarang
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Install / Unduh Aplikasi -->
+    <div id="installAppModal" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl animate-pop-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2.5 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                        <i data-lucide="smartphone" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base sm:text-lg text-white">Pasang Aplikasi di HP</h3>
+                        <p class="text-[11px] text-slate-400">Progressive Web App (PWA) & Paket Offline</p>
+                    </div>
+                </div>
+                <button type="button" id="closeInstallModalBtn" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-300 mb-5">
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10">
+                    <div class="font-bold text-white mb-1 flex items-center gap-1.5">
+                        <span class="text-emerald-400">1.</span> Instal Langsung ke Layar Utama (Android / iOS)
+                    </div>
+                    <p class="text-slate-400 leading-relaxed">
+                        Klik tombol <strong>Install ke Layar Utama</strong> di bawah, atau ketuk menu browser (⋮ / Share) lalu pilih <strong>"Tambahkan ke Layar Utama / Install App"</strong>.
+                    </p>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-ai-elevated border border-white/10">
+                    <div class="font-bold text-white mb-1 flex items-center gap-1.5">
+                        <span class="text-cyan-400">2.</span> Unduh File Aplikasi Mandiri (.html)
+                    </div>
+                    <p class="text-slate-400 leading-relaxed">
+                        Simpan aplikasi asisten suara ini ke penyimpanan HP Anda agar bisa dibuka kapan saja.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5">
+                <button type="button" id="triggerPwaInstallBtn" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Install ke Layar Utama</span>
+                </button>
+                <button type="button" id="downloadStandaloneBtn" class="py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="file-down" class="w-4 h-4 text-cyan-300"></i>
+                    <span>Unduh File</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 glass-panel border-b border-white/10">
+        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white shadow-lg shrink-0">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-display font-extrabold text-sm sm:text-base text-white truncate">
+                        RafiAI <span class="text-cyan-400">Voice</span>
+                    </h1>
+                    <p id="systemHardwareStatus" class="text-[11px] text-slate-400 truncate">
+                        Asisten Suara & Kontrol Perangkat
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" id="openPermModalBtn" class="px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200 text-xs font-semibold flex items-center gap-1.5 transition" title="Izinkan Pengaturan Sistem HP">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Izin Sistem</span>
+                </button>
+
+                <button type="button" id="openInstallModalBtn" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-md shadow-indigo-600/30 transition" title="Unduh / Install Aplikasi">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Install App</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-5 flex flex-col gap-5">
+
+        <!-- Voice Orb & Live Transcript Hero -->
+        <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-white/10 text-center relative overflow-hidden">
+            <div class="flex items-center justify-between text-[11px] text-slate-400 mb-3">
+                <span id="batteryBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                    <i data-lucide="battery-charging" class="w-3.5 h-3.5 text-emerald-400"></i>
+                    <span>Baterai: Siap</span>
+                </span>
+                <span id="torchStatusBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
+                    <i data-lucide="flashlight-off" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>Senter: Mati</span>
+                </span>
+            </div>
+
+            <!-- Interactive Voice Orb Button -->
+            <div class="my-4 flex flex-col items-center justify-center">
+                <button type="button" id="voiceOrbBtn" aria-label="Tekan untuk bicara dengan Voice AI" class="voice-orb animate-orb-pulse w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center text-white shadow-2xl transition-all active:scale-95 relative">
+                    <i id="voiceOrbIcon" data-lucide="mic" class="w-10 h-10 sm:w-11 sm:h-11"></i>
+                </button>
+
+                <!-- Equalizer Wave -->
+                <div id="voiceWaveBars" class="hidden flex items-center justify-center gap-1 h-5 mt-3">
+                    <span class="w-1 h-4 bg-cyan-400 rounded-full animate-wave-bar"></span>
+                    <span class="w-1 h-5 bg-indigo-400 rounded-full animate-wave-bar" style="animation-delay: 0.15s"></span>
+                    <span class="w-1 h-3 bg-pink-400 rounded-full animate-wave-bar" style="animation-delay: 0.3s"></span>
+                    <span class="w-1 h-5 bg-cyan-400 rounded-full animate-wave-bar" style="animation-delay: 0.45s"></span>
+                    <span class="w-1 h-4 bg-indigo-400 rounded-full animate-wave-bar" style="animation-delay: 0.6s"></span>
+                </div>
+
+                <h2 id="voiceStatusTitle" class="font-display font-bold text-base sm:text-lg text-white mt-3">
+                    Ketuk Mikrofon & Ucapkan Perintah
+                </h2>
+                <p id="voiceLiveTranscript" class="text-xs sm:text-sm text-cyan-300 mt-1 min-h-[20px] max-w-md mx-auto">
+                    Contoh: "Nyalakan senter", "Buka WhatsApp", atau "Buka pengaturan HP"
+                </p>
+            </div>
+
+            <!-- Quick Voice Command Chips -->
+            <div class="flex flex-wrap items-center justify-center gap-2 mt-3">
+                <button type="button" data-cmd="Nyalakan senter HP" class="quick-cmd-chip px-3 py-1.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-medium text-amber-200 transition">
+                    🔦 Nyalakan Senter
+                </button>
+                <button type="button" data-cmd="Matikan senter HP" class="quick-cmd-chip px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-300 transition">
+                    🌑 Matikan Senter
+                </button>
+                <button type="button" data-cmd="Buka WhatsApp" class="quick-cmd-chip px-3 py-1.5 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-xs font-medium text-emerald-200 transition">
+                    💬 Buka WhatsApp
+                </button>
+                <button type="button" data-cmd="Buka YouTube" class="quick-cmd-chip px-3 py-1.5 rounded-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs font-medium text-rose-200 transition">
+                    ▶️ Buka YouTube
+                </button>
+                <button type="button" data-cmd="Buka pengaturan sistem HP" class="quick-cmd-chip px-3 py-1.5 rounded-full bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-xs font-medium text-indigo-200 transition">
+                    ⚙️ Pengaturan HP
+                </button>
+            </div>
+        </section>
+
+        <!-- Quick App & Device Launcher Grid -->
+        <section class="glass-panel rounded-3xl p-4 sm:p-5 border border-white/10">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <i data-lucide="layout-grid" class="w-4 h-4 text-indigo-400"></i>
+                    <span>Kontrol Cepat & Peluncur Aplikasi</span>
+                </h3>
+                <span class="text-[11px] text-slate-400">Klik atau pakai suara</span>
+            </div>
+
+            <div class="grid grid-cols-4 sm:grid-cols-6 gap-2.5 text-center">
+                <button type="button" id="toggleTorchTileBtn" class="p-3 rounded-2xl bg-ai-elevated hover:bg-amber-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">🔦</span>
+                    <span class="text-[11px] font-semibold text-white">Senter</span>
+                </button>
+                <button type="button" data-app="whatsapp" class="app-launcher-btn p-3 rounded-2xl bg-ai-elevated hover:bg-emerald-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">💬</span>
+                    <span class="text-[11px] font-semibold text-white">WhatsApp</span>
+                </button>
+                <button type="button" data-app="youtube" class="app-launcher-btn p-3 rounded-2xl bg-ai-elevated hover:bg-rose-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">▶️</span>
+                    <span class="text-[11px] font-semibold text-white">YouTube</span>
+                </button>
+                <button type="button" data-app="instagram" class="app-launcher-btn p-3 rounded-2xl bg-ai-elevated hover:bg-pink-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">📸</span>
+                    <span class="text-[11px] font-semibold text-white">Instagram</span>
+                </button>
+                <button type="button" data-app="maps" class="app-launcher-btn p-3 rounded-2xl bg-ai-elevated hover:bg-cyan-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">🗺️</span>
+                    <span class="text-[11px] font-semibold text-white">Maps</span>
+                </button>
+                <button type="button" data-app="settings" class="app-launcher-btn p-3 rounded-2xl bg-ai-elevated hover:bg-indigo-500/20 border border-white/10 flex flex-col items-center gap-1.5 transition">
+                    <span class="text-xl">⚙️</span>
+                    <span class="text-[11px] font-semibold text-white">Pengaturan</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Conversation & Action Log -->
+        <section class="glass-panel rounded-3xl p-4 sm:p-5 border border-white/10 flex-grow flex flex-col min-h-[220px]">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+                    <i data-lucide="messages-square" class="w-4 h-4 text-cyan-400"></i>
+                    <span>Riwayat Perintah & Respon Voice AI</span>
+                </h3>
+                <button type="button" id="clearChatBtn" class="text-[11px] text-slate-400 hover:text-white transition">Bersihkan</button>
+            </div>
+
+            <div id="conversationLog" class="flex-grow space-y-2.5 max-h-64 overflow-y-auto pr-1 mb-3">
+                <div class="p-3 rounded-2xl bg-ai-elevated border border-white/10 text-xs sm:text-sm text-slate-200">
+                    <span class="font-bold text-cyan-300">RafiAI:</span> Halo! Saya asisten suara Anda. Katakan <em>"Nyalakan senter"</em>, <em>"Buka WhatsApp"</em>, atau tanyakan apa saja.
+                </div>
+            </div>
+
+            <!-- Manual Text Command Fallback -->
+            <form id="textCommandForm" class="flex items-center gap-2">
+                <input 
+                    type="text" 
+                    id="textCommandInput" 
+                    placeholder="Ketik perintah atau pertanyaan jika tidak memakai mic..." 
+                    class="flex-grow bg-ai-elevated border border-white/10 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none transition"
+                >
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5 shrink-0 transition">
+                    <span>Kirim</span>
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <!-- Application Script -->
+    <script>
+        if (window.lucide) lucide.createIcons();
+
+        // --- 1. DYNAMIC PWA MANIFEST & INSTALL HANDLER ---
+        let deferredInstallPrompt = null;
+
+        (function registerDynamicPwaManifest() {
+            try {
+                const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6366f1"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><circle cx="256" cy="256" r="110" fill="none" stroke="#fff" stroke-width="28"/><circle cx="256" cy="256" r="45" fill="#fff"/></svg>`;
+                const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(svgIcon);
+
+                const manifest = {
+                    name: 'RafiAI Voice — Asisten Suara & Kontrol HP',
+                    short_name: 'RafiAI Voice',
+                    description: 'Asisten Voice AI untuk kontrol senter HP, buka aplikasi, dan perintah suara.',
+                    start_url: '.',
+                    display: 'standalone',
+                    background_color: '#070a12',
+                    theme_color: '#070a12',
+                    icons: [
+                        { src: iconDataUrl, sizes: '192x192', type: 'image/svg+xml' },
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/svg+xml' }
+                    ]
+                };
+
+                const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(blob);
+                const link = document.createElement('link');
+                link.rel = 'manifest';
+                link.href = manifestUrl;
+                document.head.appendChild(link);
+            } catch (e) {}
+        })();
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        // --- 2. STATE & DOM ELEMENTS ---
+        const state = {
+            isListening: false,
+            torchOn: false,
+            torchStream: null,
+            torchTrack: null,
+            recognition: null
+        };
+
+        const voiceOrbBtn = document.getElementById('voiceOrbBtn');
+        const voiceOrbIcon = document.getElementById('voiceOrbIcon');
+        const voiceWaveBars = document.getElementById('voiceWaveBars');
+        const voiceStatusTitle = document.getElementById('voiceStatusTitle');
+        const voiceLiveTranscript = document.getElementById('voiceLiveTranscript');
+        const conversationLog = document.getElementById('conversationLog');
+        const torchStatusBadge = document.getElementById('torchStatusBadge');
+        const batteryBadge = document.getElementById('batteryBadge');
+        const screenTorchOverlay = document.getElementById('screenTorchOverlay');
+        const closeScreenTorchBtn = document.getElementById('closeScreenTorchBtn');
+
+        // Modals
+        const permissionsModal = document.getElementById('permissionsModal');
+        const openPermModalBtn = document.getElementById('openPermModalBtn');
+        const closePermModalBtn = document.getElementById('closePermModalBtn');
+        const installAppModal = document.getElementById('installAppModal');
+        const openInstallModalBtn = document.getElementById('openInstallModalBtn');
+        const closeInstallModalBtn = document.getElementById('closeInstallModalBtn');
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/40 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/40 text-rose-200',
+                info: 'bg-ai-elevated/95 border-white/15 text-slate-100'
+            };
+            toast.className = `px-4 py-2.5 rounded-2xl border text-xs font-semibold shadow-2xl backdrop-blur-md animate-pop-in text-center ${colors[type] || colors.info}`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 2800);
+        }
+
+        function appendChatMessage(sender, text) {
+            if (!conversationLog) return;
+            const div = document.createElement('div');
+            const isUser = sender === 'user';
+            div.className = isUser
+                ? 'p-3 rounded-2xl bg-indigo-600/25 border border-indigo-500/30 text-xs sm:text-sm text-white ml-6 animate-pop-in'
+                : 'p-3 rounded-2xl bg-ai-elevated border border-white/10 text-xs sm:text-sm text-slate-200 mr-6 animate-pop-in';
+            div.innerHTML = `<span class="font-bold ${isUser ? 'text-indigo-300' : 'text-cyan-300'}">${isUser ? 'Anda' : 'RafiAI'}:</span> ${text}`;
+            conversationLog.appendChild(div);
+            conversationLog.scrollTop = conversationLog.scrollHeight;
+        }
+
+        // --- 3. TEXT-TO-SPEECH (SUARA BALASAN AI) ---
+        function speakResponse(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const clean = text.replace(/[\u{1F600}-\u{1F6FF}]/gu, '');
+            const utterance = new SpeechSynthesisUtterance(clean);
+            utterance.lang = 'id-ID';
+            utterance.rate = 1.03;
+            utterance.pitch = 1.05;
+
+            const voices = window.speechSynthesis.getVoices();
+            const idVoice = voices.find(v => v.lang.toLowerCase().includes('id'));
+            if (idVoice) utterance.voice = idVoice;
+
+            utterance.onstart = () => {
+                voiceOrbBtn.classList.add('speaking');
+                voiceWaveBars.classList.remove('hidden');
+            };
+            utterance.onend = () => {
+                voiceOrbBtn.classList.remove('speaking');
+                if (!state.isListening) voiceWaveBars.classList.add('hidden');
+            };
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // --- 4. KONTROL SENTER HP (TORCH API + SCREEN FALLBACK) ---
+        async function setFlashlight(turnOn) {
+            if (turnOn) {
+                try {
+                    if (!state.torchTrack) {
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            video: { facingMode: { ideal: 'environment' } }
+                        });
+                        state.torchStream = stream;
+                        state.torchTrack = stream.getVideoTracks()[0];
+                        document.getElementById('permCamStatus').textContent = 'Diizinkan (Aktif)';
+                    }
+
+                    const capabilities = state.torchTrack.getCapabilities ? state.torchTrack.getCapabilities() : {};
+                    if (capabilities.torch) {
+                        await state.torchTrack.applyConstraints({ advanced: [{ torch: true }] });
+                        state.torchOn = true;
+                        updateTorchBadge(true, 'LED Kamera');
+                        return 'Senter lampu belakang HP berhasil dinyalakan.';
+                    } else {
+                        // Fallback ke senter layar penuh jika perangkat tidak memiliki LED torch via browser
+                        state.torchOn = true;
+                        screenTorchOverlay.classList.remove('hidden');
+                        updateTorchBadge(true, 'Layar Penuh');
+                        return 'Perangkat tidak mengekspos LED kamera ke browser, senter layar maksimal telah dinyalakan.';
+                    }
+                } catch (err) {
+                    state.torchOn = true;
+                    screenTorchOverlay.classList.remove('hidden');
+                    updateTorchBadge(true, 'Layar Penuh');
+                    return 'Izin kamera belum diberikan atau tidak didukung, mengaktifkan senter layar penuh sebagai cadangan.';
+                }
+            } else {
+                try {
+                    if (state.torchTrack) {
+                        const capabilities = state.torchTrack.getCapabilities ? state.torchTrack.getCapabilities() : {};
+                        if (capabilities.torch) {
+                            await state.torchTrack.applyConstraints({ advanced: [{ torch: false }] });
+                        }
+                        state.torchTrack.stop();
+                        state.torchTrack = null;
+                    }
+                    if (state.torchStream) {
+                        state.torchStream.getTracks().forEach(t => t.stop());
+                        state.torchStream = null;
+                    }
+                } catch (e) {}
+
+                state.torchOn = false;
+                screenTorchOverlay.classList.add('hidden');
+                updateTorchBadge(false);
+                return 'Senter HP telah dimatikan.';
+            }
+        }
+
+        function updateTorchBadge(isOn, mode = '') {
+            if (!torchStatusBadge) return;
+            if (isOn) {
+                torchStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-200';
+                torchStatusBadge.innerHTML = `<i data-lucide="flashlight" class="w-3.5 h-3.5 text-amber-300"></i><span>Senter: Nyala (${mode})</span>`;
+            } else {
+                torchStatusBadge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-slate-400';
+                torchStatusBadge.innerHTML = `<i data-lucide="flashlight-off" class="w-3.5 h-3.5 text-slate-400"></i><span>Senter: Mati</span>`;
+            }
+            if (window.lucide) lucide.createIcons({ root: torchStatusBadge });
+        }
+
+        if (closeScreenTorchBtn) {
+            closeScreenTorchBtn.addEventListener('click', async () => {
+                const msg = await setFlashlight(false);
+                appendChatMessage('ai', msg);
+            });
+        }
+
+        // --- 5. PELUNCUR APLIKASI & PENGATURAN SISTEM ---
+        const APP_INTENTS = {
+            whatsapp: {
+                name: 'WhatsApp',
+                scheme: 'whatsapp://send',
+                fallbackUrl: 'https://wa.me/'
+            },
+            youtube: {
+                name: 'YouTube',
+                scheme: 'vnd.youtube://',
+                fallbackUrl: 'https://www.youtube.com'
+            },
+            instagram: {
+                name: 'Instagram',
+                scheme: 'instagram://app',
+                fallbackUrl: 'https://www.instagram.com'
+            },
+            tiktok: {
+                name: 'TikTok',
+                scheme: 'snssdk1233://',
+                fallbackUrl: 'https://www.tiktok.com'
+            },
+            maps: {
+                name: 'Google Maps',
+                scheme: 'geo:0,0?q=',
+                fallbackUrl: 'https://maps.google.com'
+            },
+            spotify: {
+                name: 'Spotify',
+                scheme: 'spotify://',
+                fallbackUrl: 'https://open.spotify.com'
+            },
+            settings: {
+                name: 'Pengaturan Sistem HP',
+                scheme: 'intent://settings#Intent;scheme=android-app;end',
+                fallbackUrl: null
+            }
+        };
+
+        function launchTargetApp(appKey) {
+            const target = APP_INTENTS[appKey];
+            if (!target) return 'Aplikasi tidak ditemukan dalam daftar.';
+
+            if (appKey === 'settings') {
+                // Buka panel izin sistem di dalam app sekaligus mencoba memicu intent pengaturan Android
+                permissionsModal.classList.remove('hidden');
+                try {
+                    window.location.href = 'intent:#Intent;action=android.settings.SETTINGS;end';
+                } catch (e) {}
+                return 'Membuka Pengaturan Sistem HP & Panel Izin Perangkat.';
+            }
+
+            const start = Date.now();
+            window.location.href = target.scheme;
+
+            setTimeout(() => {
+                if (Date.now() - start < 2000 && target.fallbackUrl) {
+                    window.open(target.fallbackUrl, '_blank', 'noopener,noreferrer');
+                }
+            }, 1200);
+
+            return `Membuka aplikasi ${target.name} untuk Anda.`;
+        }
+
+        // --- 6. PEMROSES PERINTAH SUARA & GEMINI AI ---
+        async function processVoiceOrTextCommand(rawText) {
+            const text = rawText.trim();
+            if (!text) return;
+
+            appendChatMessage('user', text);
+            const lower = text.toLowerCase();
+
+            // Deteksi Perintah Senter
+            if (/(nyala(in|kan)?|hidup(in|kan)?|buka|on)\s*(lampu\s*)?(senter|flash|flashlight)/i.test(lower)) {
+                const resMsg = await setFlashlight(true);
+                appendChatMessage('ai', resMsg);
+                speakResponse(resMsg);
+                return;
+            }
+            if (/(mati(in|kan)?|tutup|off)\s*(lampu\s*)?(senter|flash|flashlight)/i.test(lower)) {
+                const resMsg = await setFlashlight(false);
+                appendChatMessage('ai', resMsg);
+                speakResponse(resMsg);
+                return;
+            }
+
+            // Deteksi Perintah Buka Aplikasi
+            if (/(buka|jalankan|open)\s+/i.test(lower)) {
+                if (lower.includes('whatsapp') || lower.includes('wa')) {
+                    const msg = launchTargetApp('whatsapp');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('youtube') || lower.includes('yt')) {
+                    const msg = launchTargetApp('youtube');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('instagram') || lower.includes('ig')) {
+                    const msg = launchTargetApp('instagram');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('tiktok')) {
+                    const msg = launchTargetApp('tiktok');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('maps') || lower.includes('peta')) {
+                    const msg = launchTargetApp('maps');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('spotify') || lower.includes('musik')) {
+                    const msg = launchTargetApp('spotify');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+                if (lower.includes('pengaturan') || lower.includes('setting') || lower.includes('izin')) {
+                    const msg = launchTargetApp('settings');
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+            }
+
+            // Deteksi Cek Baterai
+            if (lower.includes('baterai') || lower.includes('batre')) {
+                if (navigator.getBattery) {
+                    const bat = await navigator.getBattery();
+                    const pct = Math.round(bat.level * 100);
+                    const statusStr = bat.charging ? 'sedang diisi daya' : 'tidak sedang diisi daya';
+                    const msg = `Sisa baterai HP Anda saat ini ${pct} persen dan ${statusStr}.`;
+                    appendChatMessage('ai', msg);
+                    speakResponse(msg);
+                    return;
+                }
+            }
+
+            // Jika pertanyaan umum / percakapan -> panggil Gemini API
+            voiceStatusTitle.textContent = 'RafiAI Sedang Berpikir...';
+            const aiReply = await askGeminiVoiceAssistant(text);
+            voiceStatusTitle.textContent = 'Ketuk Mikrofon & Ucapkan Perintah';
+            appendChatMessage('ai', aiReply);
+            speakResponse(aiReply);
+        }
+
+        async function askGeminiVoiceAssistant(userQuery) {
+            const apiKey = "AQ.Ab8RN6Ijhekrk7V60mlqMDxv5WVT2P5TYbAmfbvwazdKR6sEqg";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{ text: userQuery }]
+                }],
+                systemInstruction: {
+                    parts: [{
+                        text: "Kamu adalah RafiAI Voice, asisten suara pintar berbahasa Indonesia yang ramah, ringkas, dan natural untuk pengguna smartphone. Jawab pertanyaan pengguna dalam 1-3 kalimat singkat agar nyaman dibacakan dengan suara (TTS)."
+                    }]
+                }
+            };
+
+            for (let attempt = 0; attempt < 3; attempt++) {
+                try {
+                    const res = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (text) return text.trim();
+                    }
+                } catch (e) {}
+                await new Promise(r => setTimeout(r, Math.pow(2, attempt) * 1000));
+            }
+            return "Maaf, koneksi ke server AI sedang sibuk. Namun perintah senter dan peluncur aplikasi tetap siap digunakan.";
+        }
+
+        // --- 7. SPEECH RECOGNITION (MENDENGARKAN SUARA USER) ---
+        function startListening() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Browser ini belum mendukung Speech Recognition. Gunakan kolom teks di bawah.', 'error');
+                return;
+            }
+
+            if (state.isListening && state.recognition) {
+                state.recognition.stop();
+                return;
+            }
+
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'id-ID';
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                state.isListening = true;
+                voiceOrbBtn.classList.add('listening');
+                voiceWaveBars.classList.remove('hidden');
+                voiceStatusTitle.textContent = 'Mendengarkan Suara Anda...';
+                voiceLiveTranscript.textContent = 'Silakan bicara sekarang...';
+                document.getElementById('permMicStatus').textContent = 'Diizinkan (Aktif)';
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interim += transcript;
+                    }
+                }
+                voiceLiveTranscript.textContent = finalTranscript || interim;
+                if (finalTranscript) {
+                    processVoiceOrTextCommand(finalTranscript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                if (event.error === 'not-allowed') {
+                    showToast('Izin mikrofon ditolak. Buka menu Izin Sistem untuk mengaktifkannya.', 'error');
+                }
+            };
+
+            recognition.onend = () => {
+                state.isListening = false;
+                voiceOrbBtn.classList.remove('listening');
+                voiceWaveBars.classList.add('hidden');
+                voiceStatusTitle.textContent = 'Ketuk Mikrofon & Ucapkan Perintah';
+            };
+
+            state.recognition = recognition;
+            recognition.start();
+        }
+
+        voiceOrbBtn.addEventListener('click', startListening);
+
+        // --- 8. PERMISSIONS MANAGER ---
+        async function requestMicrophonePerm() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(t => t.stop());
+                document.getElementById('permMicStatus').textContent = 'Diizinkan ✓';
+                document.getElementById('permMicStatus').className = 'text-[11px] text-emerald-400 font-semibold';
+                showToast('Izin Mikrofon berhasil diaktifkan!', 'success');
+            } catch (e) {
+                document.getElementById('permMicStatus').textContent = 'Ditolak oleh browser';
+                showToast('Gagal mengakses mikrofon. Periksa pengaturan browser HP.', 'error');
+            }
+        }
+
+        async function requestCameraTorchPerm() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                stream.getTracks().forEach(t => t.stop());
+                document.getElementById('permCamStatus').textContent = 'Diizinkan ✓';
+                document.getElementById('permCamStatus').className = 'text-[11px] text-emerald-400 font-semibold';
+                showToast('Izin Kamera & Senter berhasil diaktifkan!', 'success');
+            } catch (e) {
+                document.getElementById('permCamStatus').textContent = 'Menggunakan mode senter layar';
+                showToast('Kamera tidak tersedia, senter layar siap digunakan.', 'info');
+            }
+        }
+
+        function requestLocationPerm() {
+            if (!navigator.geolocation) return;
+            navigator.geolocation.getCurrentPosition(
+                () => {
+                    document.getElementById('permGeoStatus').textContent = 'Diizinkan ✓';
+                    document.getElementById('permGeoStatus').className = 'text-[11px] text-emerald-400 font-semibold';
+                    showToast('Izin Lokasi GPS aktif!', 'success');
+                },
+                () => {
+                    document.getElementById('permGeoStatus').textContent = 'Ditolak';
+                    showToast('Izin lokasi tidak diberikan.', 'error');
+                }
+            );
+        }
+
+        async function requestNotifPerm() {
+            if (!('Notification' in window)) return;
+            const res = await Notification.requestPermission();
+            if (res === 'granted') {
+                document.getElementById('permNotifStatus').textContent = 'Diizinkan ✓';
+                document.getElementById('permNotifStatus').className = 'text-[11px] text-emerald-400 font-semibold';
+                showToast('Notifikasi sistem diizinkan!', 'success');
+            }
+        }
+
+        document.getElementById('reqMicPermBtn').addEventListener('click', requestMicrophonePerm);
+        document.getElementById('reqCamPermBtn').addEventListener('click', requestCameraTorchPerm);
+        document.getElementById('reqGeoPermBtn').addEventListener('click', requestLocationPerm);
+        document.getElementById('reqNotifPermBtn').addEventListener('click', requestNotifPerm);
+
+        document.getElementById('grantAllPermsBtn').addEventListener('click', async () => {
+            await requestMicrophonePerm();
+            await requestCameraTorchPerm();
+            requestLocationPerm();
+            await requestNotifPerm();
+            showToast('Semua permintaan izin sistem telah diproses!', 'success');
+        });
+
+        // --- 9. EVENT LISTENERS UI & INSTALL ---
+        openPermModalBtn.addEventListener('click', () => permissionsModal.classList.remove('hidden'));
+        closePermModalBtn.addEventListener('click', () => permissionsModal.classList.add('hidden'));
+
+        openInstallModalBtn.addEventListener('click', () => installAppModal.classList.remove('hidden'));
+        closeInstallModalBtn.addEventListener('click', () => installAppModal.classList.add('hidden'));
+
+        document.getElementById('triggerPwaInstallBtn').addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('Aplikasi RafiAI Voice sedang dipasang ke HP Anda!', 'success');
+                    installAppModal.classList.add('hidden');
+                }
+                deferredInstallPrompt = null;
+            } else {
+                showToast('Ketuk ikon menu browser (⋮ / Bagikan) lalu pilih "Tambahkan ke Layar Utama".', 'info');
+            }
+        });
+
+        document.getElementById('downloadStandaloneBtn').addEventListener('click', () => {
+            const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'RafiAI-Voice-Assistant.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('Mengunduh file aplikasi RafiAI-Voice-Assistant.html...', 'success');
+        });
+
+        document.getElementById('toggleTorchTileBtn').addEventListener('click', async () => {
+            const msg = await setFlashlight(!state.torchOn);
+            appendChatMessage('ai', msg);
+            speakResponse(msg);
+        });
+
+        document.querySelectorAll('.app-launcher-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const appKey = btn.getAttribute('data-app');
+                const msg = launchTargetApp(appKey);
+                appendChatMessage('ai', msg);
+                speakResponse(msg);
+            });
+        });
+
+        document.querySelectorAll('.quick-cmd-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cmd = btn.getAttribute('data-cmd');
+                processVoiceOrTextCommand(cmd);
+            });
+        });
+
+        document.getElementById('textCommandForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('textCommandInput');
+            const val = input.value.trim();
+            if (!val) return;
+            input.value = '';
+            processVoiceOrTextCommand(val);
+        });
+
+        document.getElementById('clearChatBtn').addEventListener('click', () => {
+            conversationLog.innerHTML = '';
+            showToast('Riwayat percakapan dibersihkan.');
+        });
+
+        // Cek status baterai perangkat secara real-time jika didukung
+        if (navigator.getBattery) {
+            navigator.getBattery().then(bat => {
+                const updateBat = () => {
+                    const pct = Math.round(bat.level * 100);
+                    batteryBadge.innerHTML = `<i data-lucide="battery-charging" class="w-3.5 h-3.5 text-emerald-400"></i><span>Baterai: ${pct}%</span>`;
+                    if (window.lucide) lucide.createIcons({ root: batteryBadge });
+                };
+                updateBat();
+                bat.addEventListener('levelchange', updateBat);
+            }).catch(() => {});
+        }
+    </script>
+</body>
+</html>
